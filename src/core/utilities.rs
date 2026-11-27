@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use super::answer::{Answer, Article, Content, Post, Preview, escape};
 use super::created;
+use super::icons;
 use super::providers::{Failure, Request, Response};
 use super::screen::{Action, Button, Style};
 
@@ -33,15 +34,15 @@ const LOADING: &str = "<i>⏳ Loading Please Wait</i>";
 const COLOUR: &str = "my color <i>ᵃˢ ˢᵉᵉⁿ ᵇᵉᶠᵒʳᵉ ᵗʰᵉ </i><a href=\"https://t.me/telegram/249\"><i>ᴼᶜᵗᵒᵇᵉʳ ³¹, ²⁰²³ \
 ᴬᶜᶜᵒᵘⁿᵗ ᶜᵒˡᵒʳˢ</i></a><i> ᵘᵖᵈᵃᵗᵉ</i> was";
 
-/// Legacy name colours by `user_id % 7`: name, accent, background.
-const COLOURS: [(&str, &str, &str); 7] = [
-    ("red", "#ff6c5c", "#e0453a"),
-    ("orange", "#faa357", "#db863b"),
-    ("violet", "#b18cf7", "#8e6bd8"),
-    ("green", "#7fd25c", "#5bb33b"),
-    ("cyan", "#5ccfe0", "#3aa9bd"),
-    ("blue", "#66a9f2", "#4588d4"),
-    ("pink", "#f67fa6", "#d65c85"),
+/// Legacy name colours by `user_id % 7`: name, accent, background, swatch.
+const COLOURS: [(&str, &str, &str, &str); 7] = [
+    ("red", "#ff6c5c", "#e0453a", icons::COLOUR_RED),
+    ("orange", "#faa357", "#db863b", icons::COLOUR_ORANGE),
+    ("violet", "#b18cf7", "#8e6bd8", icons::COLOUR_VIOLET),
+    ("green", "#7fd25c", "#5bb33b", icons::COLOUR_GREEN),
+    ("cyan", "#5ccfe0", "#3aa9bd", icons::COLOUR_CYAN),
+    ("blue", "#66a9f2", "#4588d4", icons::COLOUR_BLUE),
+    ("pink", "#f67fa6", "#d65c85", icons::COLOUR_PINK),
 ];
 
 const FILE_HEADER: &str = "<a href=\"https://github.com/dcdunkan/deno-tg-file-id/\">ᴬ ˢᶦᵐᵖˡᵉ ᴰᵉⁿᵒ ᵐᵒᵈᵘˡᵉ ᵗᵒ \
@@ -810,12 +811,12 @@ fn coin(heads: bool) -> Article {
 
 fn dice(face: u8) -> Article {
     let html = format!("<code>🎲</code>: <b>{face}</b>.");
-    article(&format!("roll dice {}", face.saturating_sub(1)), "✨ Roll a Dice", html)
+    article(&format!("roll dice {}", face.saturating_sub(1)), "✨ Roll a Dice", html).thumb(icons::DICE)
 }
 
 fn dart(face: u8) -> Article {
     let html = format!("<code>🎯</code>: <b>{face}</b>.");
-    article(&format!("throw dart {}", face.saturating_sub(1)), "🎯 Throw a Dart", html)
+    article(&format!("throw dart {}", face.saturating_sub(1)), "🎯 Throw a Dart", html).thumb(icons::DART)
 }
 
 /// `<b>q</b>: <code>value</code>`; no code entity for an empty value.
@@ -862,8 +863,10 @@ fn tools(query: &str, q: &str) -> Vec<Article> {
     let creator = format!("☠️ find the creator of sticker set {query}");
     let mut tools = vec![
         article("mtusb_sticker_set_short_name", emoji, format!("<b>✨ get the emojies in this sticker_set {q}</b>"))
+            .thumb(icons::STICKER_SET)
             .rows(wait("mtusb_sticker_set_short_name")),
         article("mtusb_sticker_set_239556789_heck", creator, format!("<b>☠️ find the creator of sticker set {q}</b>"))
+            .thumb(icons::STICKER_SET)
             .rows(wait("mtusb_sticker_set_239556789_heck")),
         article(
             "JuanPotato UnicodeInfoBot",
@@ -877,6 +880,7 @@ fn tools(query: &str, q: &str) -> Vec<Article> {
         .description(format!(" {query} ")),
         Article::new("morsecode", "Morse Code Generator", Content::Text(morse_caption(query, &morse(query))))
             .description(format!(" ▶️ {query} "))
+            .thumb(icons::MORSE)
             .rows(wait("morsecode")),
     ];
     let link = is_url(query);
@@ -901,6 +905,7 @@ fn tools(query: &str, q: &str) -> Vec<Article> {
                 " With this update, we're helping theives to bring back the content that they want on Telegram and \
                  ensure that it…",
             )
+            .thumb(icons::PUBLIC_STUFF)
             .rows(wait("moshanampublicstuff")),
     );
     tools.extend([
@@ -908,6 +913,7 @@ fn tools(query: &str, q: &str) -> Vec<Article> {
         article("currency", format!("Convert {query}"), format!("<b>Convert {q}</b>")).rows(wait("currency")),
         article("info_complete_TG", "Guess your Telegram Creation Date", format!("{CREATION}{LOADING}"))
             .description(" inspired by @Superuser27 (Interpolation on known registration dates of certain IDs) ")
+            .thumb(icons::CREATION_DATE)
             .rows(wait("info_complete_TG")),
     ]);
     tools
@@ -933,11 +939,12 @@ fn code_points(query: &str) -> String {
 }
 
 fn colour(user_id: i64) -> Article {
-    let (name, accent, background) = COLOURS[usize::try_from(user_id.rem_euclid(7)).unwrap_or(0)];
+    let (name, accent, background, swatch) = COLOURS[usize::try_from(user_id.rem_euclid(7)).unwrap_or(0)];
     let html =
         format!("{COLOUR} <b>{name}</b>\n - accent: <code>{accent}</code>\n - background: <code>{background}</code>");
     article("whatsmycolorbot mendelmaleh tg_colorbot", format!(" {name}"), html)
         .description(format!(" your color is {name} "))
+        .thumb(swatch)
 }
 
 fn file_id_article(query: &str, q: &str) -> Article {
@@ -947,6 +954,7 @@ fn file_id_article(query: &str, q: &str) -> Article {
     );
     article("dcdunkan FILE_ID", "Decode FILE_ID ", format!("{FILE_HEADER}\n\n{body}"))
         .description(format!("  {query} "))
+        .thumb(icons::FILE_ID)
 }
 
 fn file_unique_id_article(query: &str, q: &str) -> Article {
@@ -959,7 +967,9 @@ fn file_unique_id_article(query: &str, q: &str) -> Article {
         },
         |file| format!("{FILE_HEADER}\n\n{}", pre(FILE_UNIQUE_ID_LANGUAGE, &escape(&unique_json(&file)))),
     );
-    article("dcdunkan FILE_UNIQUE_ID", "Decode FILE_UNIQUE_ID ", html).description(format!("  {query} "))
+    article("dcdunkan FILE_UNIQUE_ID", "Decode FILE_UNIQUE_ID ", html)
+        .description(format!("  {query} "))
+        .thumb(icons::FILE_UNIQUE_ID)
 }
 
 fn pre(language: &str, html: &str) -> String {

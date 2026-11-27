@@ -13,6 +13,8 @@ pub enum Preview {
     Auto,
     /// A preview of this URL, which need not be in the text.
     Url(String),
+    /// A preview of this image URL, large and above the text.
+    Image(String),
 }
 
 /// A text message in Telegram HTML.

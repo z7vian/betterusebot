@@ -17,7 +17,7 @@ fn no_preview() -> LinkPreviewOptions {
 async fn reply_screen(msg: &Message, screen: Screen) -> Result<()> {
     msg.reply(screen.text)
         .html()
-        .link_preview_options(no_preview())
+        .link_preview_options(telegram::preview(&screen.preview))
         .reply_markup(telegram::keyboard(&screen.rows))
         .await?;
     Ok(())

@@ -1,7 +1,8 @@
 //! The bot's own messages, in Telegram HTML.
 
-use super::answer::escape;
+use super::answer::{Preview, escape};
 use super::created;
+use super::icons;
 use super::screen::{Button, Screen, Style};
 
 pub const REPO: &str = "https://github.com/z7vian/betterusebot";
@@ -42,7 +43,7 @@ pub fn welcome(user_id: i64, first: &str, last: Option<&str>) -> Screen {
          needs.\n\n<blockquote expandable><b>Use /help to find out how to use me to my full potential</b></blockquote>",
         mention(user_id, first, last)
     );
-    Screen { text, rows: vec![vec![Button::url("Source Code", REPO)], search_row()] }
+    Screen { text, preview: Preview::Off, rows: vec![vec![Button::url("Source Code", REPO)], search_row()] }
 }
 
 /// The answer to `/help`; `bot` is the bot's username.
@@ -65,7 +66,8 @@ pub fn help(user_id: i64, first: &str, last: Option<&str>, bot: &str) -> Screen 
          master minds. for any issues / bugs / suggestions, 👉 contact @{bot} /developer_info.",
         name = mention(user_id, first, last),
     );
-    Screen { text, rows: vec![vec![Button::url("Report BRoken Functions", ISSUES)], search_row()] }
+    let rows = vec![vec![Button::url("Report BRoken Functions", ISSUES)], search_row()];
+    Screen { text, preview: Preview::Image(icons::HELP.to_owned()), rows }
 }
 
 /// The answer to `/developer_info`; `bot` is the bot's username.

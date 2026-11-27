@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use vaegram::prelude::*;
-use vaegram::types::LinkPreviewOptions;
 
 use crate::core::answer::Post;
 use crate::core::callback::Press;
@@ -19,7 +18,7 @@ pub async fn command(state: Arc<State>, msg: Message) -> Result<()> {
     let screen = menu(choice, None, user.id);
     msg.reply(screen.text)
         .html()
-        .link_preview_options(LinkPreviewOptions::new().is_disabled(true))
+        .link_preview_options(telegram::preview(&screen.preview))
         .reply_markup(telegram::keyboard(&screen.rows))
         .await?;
     Ok(())
@@ -44,5 +43,5 @@ pub async fn press(state: &State, query: &CallbackQuery, press: Press) -> Result
     };
     query.answer().text(toast).await?;
     let screen = menu(choice, open, owner);
-    telegram::edit_callback(query, &Post::new(screen.text), Some(screen.rows.as_slice())).await
+    telegram::edit_callback(query, &Post::new(screen.text).preview(screen.preview), Some(screen.rows.as_slice())).await
 }

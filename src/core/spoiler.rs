@@ -1,6 +1,7 @@
 //! No SPOILERs Bot (category 4, provider 4): a text posted through inline mode that opens in the bot with a tap.
 
 use super::answer::{Answer, Article, Content, Post};
+use super::icons;
 use super::screen::{Button, Style};
 use super::texts;
 
@@ -70,6 +71,7 @@ pub fn answer(text: &str) -> Answer {
         Content::Text(Post::new("⚠️ Preparing your Spoiler 😴 Please Wait 😪")),
     )
     .description(" ✨ Tap here to send this message to the required chat ")
+    .thumb(icons::SPOILER)
     .rows(vec![vec![Button::callback("⏳", PENDING).styled(Style::Plain)]]);
     Answer { results: vec![article], button, next_offset: None }
 }

@@ -1,4 +1,6 @@
-//! A message the bot shows, as plain data: its text and its inline keyboard.
+//! A message the bot shows, as plain data: its text, its link preview and its inline keyboard.
+
+use super::answer::Preview;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
@@ -50,6 +52,7 @@ impl Button {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Screen {
     pub text: String,
+    pub preview: Preview,
     pub rows: Vec<Vec<Button>>,
 }
 

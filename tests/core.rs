@@ -1,8 +1,10 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use betterusebot::core::answer::Preview;
 use betterusebot::core::callback::Press;
 use betterusebot::core::catalog::{CATEGORIES, PROVIDERS};
+use betterusebot::core::icons;
 use betterusebot::core::query::{self, Ask, parse};
 use betterusebot::core::screen::{Action, Style};
 use betterusebot::core::settings::{Choice, categories_answer, menu, providers_answer};
@@ -133,6 +135,10 @@ fn the_empty_query_lists_categories_and_marks_the_chosen_one() {
     assert_eq!(titles[3], ("SM 4 ", "👉  Telegram"));
     assert_eq!(answer.results[3].description.as_deref(), Some("Type 4 <your query> (do not click here)"));
     assert_eq!(answer.button.as_deref(), Some("enter 'something' to Get Started"));
+    assert_eq!(answer.results[3].thumb.as_deref(), Some(icons::CATEGORY_TELEGRAM));
+    assert_eq!(answer.results[8].thumb.as_deref(), Some(icons::CATEGORY_TELEGRAM));
+    let screen = menu(None, None, OWNER);
+    assert_eq!(screen.preview, Preview::Image(icons::SETTINGS.to_owned()));
 }
 
 #[test]
@@ -143,6 +149,7 @@ fn a_category_number_lists_its_providers_and_marks_the_chosen_one() {
     assert_eq!(titles[3], ("SJ 4 36 ", "👉  Telegram ✅  Utilities"));
     assert_eq!(answer.results[3].description.as_deref(), Some("Type 4 36 <your query> (do not click here)"));
     assert_eq!(answer.button.as_deref(), Some("Telegram:  Enter Query"));
+    assert_eq!(answer.results[3].thumb.as_deref(), Some(icons::LMGTFY));
 
     let other = providers_answer(None, 2, OWNER);
     assert_eq!(other.results[0].title, " Videos  NetFlix");

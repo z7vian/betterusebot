@@ -7,6 +7,7 @@ pub mod contacts;
 pub mod created;
 pub mod fileid;
 pub mod formatting;
+pub mod icons;
 pub mod letmebot;
 pub mod private;
 pub mod providers;

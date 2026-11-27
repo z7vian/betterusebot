@@ -1,9 +1,10 @@
 //! The `/settings` menu: the category list, or one category's providers, with the user's choice marked. Inline
 //! mode offers the same menu as results.
 
-use super::answer::{Answer, Article, Content, Post, escape};
+use super::answer::{Answer, Article, Content, Post, Preview, escape};
 use super::callback::Press;
 use super::catalog::{self, CATEGORIES, CategoryId, ProviderId};
+use super::icons;
 use super::screen::{Button, Screen, Style, search_row};
 
 /// The provider a user searches with when the query names none.
@@ -49,7 +50,7 @@ fn categories(choice: Option<Choice>, owner: i64) -> Screen {
         })
         .collect();
     rows.push(search_row());
-    Screen { text: format!("{HEAD}\n{FOOT}"), rows }
+    Screen { text: format!("{HEAD}\n{FOOT}"), preview: preview(), rows }
 }
 
 fn providers(choice: Option<Choice>, category: CategoryId, owner: i64) -> Screen {
@@ -78,7 +79,12 @@ fn providers(choice: Option<Choice>, category: CategoryId, owner: i64) -> Screen
     let back = Button::callback("🔙 Go Back", Press::Category { category: None, owner }.encode()).styled(Style::Plain);
     rows.push(vec![back]);
     rows.push(search_row());
-    Screen { text: format!("{HEAD}\n\n<blockquote expandable>\n{about}\n</blockquote>\n{FOOT}"), rows }
+    let text = format!("{HEAD}\n\n<blockquote expandable>\n{about}\n</blockquote>\n{FOOT}");
+    Screen { text, preview: preview(), rows }
+}
+
+fn preview() -> Preview {
+    Preview::Image(icons::SETTINGS.to_owned())
 }
 
 fn mark(on: bool, sign: &str, name: &str) -> String {
@@ -92,9 +98,13 @@ pub fn categories_answer(choice: Option<Choice>, owner: i64) -> Answer {
         .iter()
         .map(|c| {
             let sign = if choice.is_some_and(|ch| ch.category == c.id) { "👉 " } else { "" };
-            Article::new(format!("SM {} ", c.id), format!("{sign} {}", c.name), posted(&screen))
+            let article = Article::new(format!("SM {} ", c.id), format!("{sign} {}", c.name), posted(&screen))
                 .description(format!("Type {} <your query> (do not click here)", c.id))
-                .rows(screen.rows.clone())
+                .rows(screen.rows.clone());
+            match icons::category(c.id) {
+                Some(icon) => article.thumb(icon),
+                None => article,
+            }
         })
         .collect();
     Answer { results, button: Some("enter 'something' to Get Started".to_owned()), next_offset: None }
@@ -111,9 +121,13 @@ pub fn providers_answer(choice: Option<Choice>, category: CategoryId, owner: i64
         .map(|p| {
             let sign = if choice == Some(Choice { category, provider: p.id }) { "✅ " } else { "" };
             let title = format!("{cat_sign} {} {sign} {}", cat.name, p.name);
-            Article::new(format!("SJ {category} {} ", p.id), title, posted(&screen))
+            let article = Article::new(format!("SJ {category} {} ", p.id), title, posted(&screen))
                 .description(format!("Type {category} {} <your query> (do not click here)", p.id))
-                .rows(screen.rows.clone())
+                .rows(screen.rows.clone());
+            match icons::provider(category, p.id) {
+                Some(icon) => article.thumb(icon),
+                None => article,
+            }
         })
         .collect();
     Answer { results, button: Some(format!("{}:  Enter Query", cat.name)), next_offset: None }

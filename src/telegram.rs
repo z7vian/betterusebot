@@ -37,6 +37,7 @@ pub fn preview(preview: &Preview) -> LinkPreviewOptions {
         Preview::Off => LinkPreviewOptions::new().is_disabled(true),
         Preview::Auto => LinkPreviewOptions::new(),
         Preview::Url(url) => LinkPreviewOptions::new().url(url),
+        Preview::Image(url) => LinkPreviewOptions::new().url(url).prefer_large_media(true).show_above_text(true),
     }
 }
 

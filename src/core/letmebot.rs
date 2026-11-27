@@ -1,6 +1,7 @@
 //! Let Me Bot (category 6, provider 81): links that search the query on 14 sites.
 
 use super::answer::{Answer, Article, Content, Post, Preview, escape};
+use super::icons;
 
 pub const BUTTON: &str = "Enter a Search Term and Select your requrired Search Provider";
 
@@ -21,40 +22,35 @@ const fn engine(id: &'static str, label: &'static str, head: &'static str, thumb
 }
 
 const ENGINES: &[Engine] = &[
-    engine("letme_google", "🔎 Google", "http://google.com/search?q=", None),
-    engine("letme_ddg", "🦆 DuckDuckGo", "https://duckduckgo.com/?q=", None),
-    engine("letme_bing", "📰 Bing", "https://bing.com/search?q=", None),
-    engine("letme_bing-images", "🖼\u{fe0f} Bing Images", "https://www.bing.com/images/search?q=", None),
-    engine("letme_startpage", "🔎 Startpage", "https://www.startpage.com/do/dsearch?query=", None),
-    engine(
-        "letme_youtube",
-        "📺 YouTube",
-        "https://www.youtube.com/results?search_query=",
-        Some("https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png"),
-    ),
-    engine("letme_ecosia", "🌳 Ecosia", "https://ecosia.org/search?q=", None),
+    engine("letme_google", "🔎 Google", "http://google.com/search?q=", Some(icons::GOOGLE)),
+    engine("letme_ddg", "🦆 DuckDuckGo", "https://duckduckgo.com/?q=", Some(icons::DUCKDUCKGO)),
+    engine("letme_bing", "📰 Bing", "https://bing.com/search?q=", Some(icons::BING)),
+    engine("letme_bing-images", "🖼\u{fe0f} Bing Images", "https://www.bing.com/images/search?q=", Some(icons::BING)),
+    engine("letme_startpage", "🔎 Startpage", "https://www.startpage.com/do/dsearch?query=", Some(icons::STARTPAGE)),
+    engine("letme_youtube", "📺 YouTube", "https://www.youtube.com/results?search_query=", Some(icons::YOUTUBE)),
+    engine("letme_ecosia", "🌳 Ecosia", "https://ecosia.org/search?q=", Some(icons::ECOSIA)),
     Engine {
         id: "letme_wiki",
         label: "📚 Wikipedia",
         head: "https://en.wikipedia.org/wiki/Special:Search/",
         tail: "",
         in_path: true,
-        thumb: None,
+        thumb: Some(icons::WIKIPEDIA),
     },
     engine("letme_Wikihow", "📖 Wikihow", "https://en.wikihow.com/wikiHowTo?search=", None),
-    engine("letme_urbandictionary", "📖 Urban Dictionary", "https://www.urbandictionary.com/define.php?term=", None),
-    engine("letme_lmgtfy", "🔎  Let Me Google That For You", "https://lmgtfy.com/?q=", None),
     engine(
-        "letme_amazon",
-        "🛒 Amazon",
-        "https://www.amazon.in/s?field-keywords=",
-        Some("https://upload.wikimedia.org/wikipedia/commons/d/de/Amazon_icon.png"),
+        "letme_urbandictionary",
+        "📖 Urban Dictionary",
+        "https://www.urbandictionary.com/define.php?term=",
+        Some(icons::URBAN_DICTIONARY),
     ),
+    engine("letme_lmgtfy", "🔎  Let Me Google That For You", "https://lmgtfy.com/?q=", Some(icons::LMGTFY)),
+    engine("letme_amazon", "🛒 Amazon", "https://www.amazon.in/s?field-keywords=", Some(icons::AMAZON)),
     engine(
         "letme_telethondocs",
         "📖 Telethon Docs",
         "https://lonamiwebs.github.io/Telethon/?q=",
-        Some("https://github.com/LonamiWebs/Telethon/raw/6ab8571/logo.svg"),
+        Some(icons::TELETHON),
     ),
     Engine {
         id: "letme_pyrogramsdocs",
@@ -62,7 +58,7 @@ const ENGINES: &[Engine] = &[
         head: "https://telegramplayground.github.io/pyrogram/search.html?q=",
         tail: "&check_keywords=yes&area=default",
         in_path: false,
-        thumb: Some("https://github.com/pyrogram/artwork/raw/47b3e06/artwork/pyrogram-icon.png"),
+        thumb: Some(icons::PYROGRAM),
     },
 ];
 

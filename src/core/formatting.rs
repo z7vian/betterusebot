@@ -3,6 +3,7 @@
 
 use super::answer::{Answer, Article, Content, Post, Preview, escape};
 use super::catalog::ProviderId;
+use super::icons;
 
 pub const BUTTON: &str = "Send this message to the required chat";
 
@@ -16,24 +17,28 @@ pub fn answer(provider: ProviderId, query: &str) -> Answer {
             "fmt_MDv2_render",
             "Render as MarkdownV2",
             " ✨ Tap here to send this message (as MarkdownV2) to the required chat ",
+            Some(icons::MARKDOWN),
             markdown_v2(query),
         ),
         2 => rendered(
             "fmt_HTML_render",
             "Render as HTML",
             " ✨ Tap here to send this message (as HTML) to the required chat ",
+            Some(icons::HTML),
             check_html(query).map(|()| query.to_owned()),
         ),
         3 => rendered(
             "fmt_MD_render",
             "Render as Markdown (This is a legacy mode, retained…",
             " ✨ Tap here to send this message (as Markdown legacy mode) to the required chat ",
+            None,
             markdown(query),
         ),
         4 => rich(
             "fmt_rt_HTML_render",
             "Render as RichText HTML",
             "✨ Tap here to send this rich message (as HTML) to the required chat",
+            icons::HTML,
             query,
             false,
         ),
@@ -41,6 +46,7 @@ pub fn answer(provider: ProviderId, query: &str) -> Answer {
             "fmt_rt_markdown_render",
             "Render as RichText Markdown",
             "✨ Tap here to send this rich message (as Markdown) to the required chat",
+            icons::MARKDOWN,
             query,
             true,
         ),
@@ -48,11 +54,15 @@ pub fn answer(provider: ProviderId, query: &str) -> Answer {
     }
 }
 
-fn rendered(id: &str, title: &str, description: &str, html: Result<String, String>) -> Answer {
+fn rendered(id: &str, title: &str, description: &str, icon: Option<&str>, html: Result<String, String>) -> Answer {
     match html {
         Ok(html) => {
             let post = Post::new(html).preview(Preview::Auto);
-            one(Article::new(id, title, Content::Text(post)).description(description))
+            let article = Article::new(id, title, Content::Text(post)).description(description);
+            one(match icon {
+                Some(icon) => article.thumb(icon),
+                None => article,
+            })
         }
         Err(error) => {
             Answer { results: Vec::new(), button: Some(error.chars().take(ERROR_CHARS).collect()), next_offset: None }
@@ -60,11 +70,12 @@ fn rendered(id: &str, title: &str, description: &str, html: Result<String, Strin
     }
 }
 
-fn rich(id: &str, title: &str, description: &str, query: &str, markdown: bool) -> Answer {
+fn rich(id: &str, title: &str, description: &str, icon: &str, query: &str, markdown: bool) -> Answer {
     if query.is_empty() {
         return Answer { button: Some(BUTTON.to_owned()), ..Answer::default() };
     }
-    one(Article::new(id, title, Content::Rich { source: query.to_owned(), markdown }).description(description))
+    let content = Content::Rich { source: query.to_owned(), markdown };
+    one(Article::new(id, title, content).description(description).thumb(icon))
 }
 
 fn one(article: Article) -> Answer {

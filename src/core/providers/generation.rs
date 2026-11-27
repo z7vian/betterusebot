@@ -8,6 +8,7 @@ use serde_json::json;
 
 use super::{Failure, Request, Response};
 use crate::core::answer::{Answer, Article, Content, Post, escape};
+use crate::core::icons;
 use crate::core::screen::Button;
 use crate::core::utilities::base64_decode;
 
@@ -82,18 +83,23 @@ pub fn answer(setup: Option<&Setup<'_>>, query: &str) -> Answer {
     let query = query.trim();
     let mut results = Vec::new();
     if !query.is_empty() {
-        results.push(offer(TEXT_ID, &format!("Text Generation • {}", setup.text_model), "TEXT to TEXT", query));
+        let title = format!("Text Generation • {}", setup.text_model);
+        results.push(offer(TEXT_ID, &title, "TEXT to TEXT", icons::AI_TEXT, query));
         if let Some(model) = setup.image_model {
-            results.push(offer(IMAGE_ID, &format!("Image Generation • {model}"), "TEXT to IMAGE", query));
+            let title = format!("Image Generation • {model}");
+            results.push(offer(IMAGE_ID, &title, "TEXT to IMAGE", icons::AI_IMAGE, query));
         }
     }
     Answer { results, button: Some(BUTTON.to_owned()), next_offset: None }
 }
 
 /// A result posting `⏳ <query>` with one `⏳` button, so the message gets an inline message id to edit.
-fn offer(id: &str, title: &str, description: &str, query: &str) -> Article {
+fn offer(id: &str, title: &str, description: &str, icon: &str, query: &str) -> Article {
     let post = Post::new(format!("⏳ {}", escape(query)));
-    Article::new(id, title, Content::Text(post)).description(description).rows(vec![vec![Button::callback("⏳", id)]])
+    Article::new(id, title, Content::Text(post))
+        .description(description)
+        .thumb(icon)
+        .rows(vec![vec![Button::callback("⏳", id)]])
 }
 
 /// The API request for `prompt`; `None` when `kind` is an image and no image model is set.
