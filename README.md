@@ -4,6 +4,9 @@ A Telegram inline search and toolbox bot for everyday users, written in Rust on 
 
 Type `@<bot username> <query>` in any chat and the bot answers from the search provider you picked in `/settings`.
 
+This bot is made to this checkpoint in inspiration with [@UseTGbot](https://t.me/usetgbot) by
+[SpEcHiDe](https://github.com/SpEcHiDe).
+
 ## What it does
 
 - `/settings`: pick one of 11 categories, then a provider in it. Your pick is the default for inline searches.
