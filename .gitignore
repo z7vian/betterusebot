@@ -1,0 +1,18 @@
+# Build output
+/target/
+
+# Secrets and logins
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+*.rec
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
