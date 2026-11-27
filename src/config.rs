@@ -46,6 +46,12 @@ impl Config {
     pub fn need(&self, name: &str) -> Result<&str, String> {
         self.key(name).ok_or_else(|| format!("{name} is not set; put it in .env or the environment"))
     }
+
+    /// The private channel the bot stores the files it makes in, from `STORAGE_CHAT_ID` (`-100…`); without it each
+    /// user's own chat with the bot is used.
+    pub fn storage_chat(&self) -> Option<i64> {
+        self.key("STORAGE_CHAT_ID")?.trim().parse().ok()
+    }
 }
 
 /// An environment pair, when both halves are valid UTF-8.

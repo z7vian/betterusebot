@@ -12,6 +12,48 @@ const PENDING: &str = "spoilme^wait";
 pub const START_PREFIX: &str = "spoilme_";
 /// The answer to a reveal link whose spoiler is not stored.
 pub const MISSING: &str = "❌ This spoiler was not found. The link may be wrong, or the spoiler was never saved.";
+/// The answer to `/spoil` that is not a reply to a message.
+pub const HOWTO: &str = "🤫 To hide a message as a spoiler, send or paste it here, then reply to it with /spoil.\n\nIt can \
+                         be text with bold, italics and links, or a photo, video, GIF, audio, voice note, document or \
+                         sticker with a caption. You get a spoiler post to forward to any chat: whoever taps it sees \
+                         the message exactly as you sent it.";
+/// The line under a freshly made spoiler post.
+pub const SHARE_NOTE: &str = "👆 Forward this message to any chat. Whoever taps \"Tap to reveal\" sees your message \
+                              exactly as you sent it.";
+/// The answer to `/spoil` as a reply to a message that holds nothing to hide.
+pub const UNSUPPORTED: &str = "❌ I can't hide that kind of message. Reply with /spoil to text, or to a photo, video, \
+                               GIF, audio, voice note, document or sticker.";
+/// The answer to `/spoil` as a reply, from another chat, to a message that carries no media: Telegram does not pass
+/// its text on.
+pub const OTHER_CHAT: &str = "❌ Telegram doesn't pass me the text of a message from another chat. Send or forward the \
+                              message here, then reply to it with /spoil.";
+
+/// What a spoiler shows when revealed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stored {
+    /// The text, or the caption when there is a file.
+    pub text: String,
+    /// Whether `text` is Telegram HTML (a spoiler made with `/spoil`) rather than plain text (an inline post).
+    pub html: bool,
+    /// The Telegram file id of the photo, video, document or other media the spoiler carries.
+    pub file_id: Option<String>,
+}
+
+impl Stored {
+    /// A text typed after `@bot 4 4`, shown as written.
+    pub fn plain(text: &str) -> Stored {
+        Stored { text: text.to_owned(), html: false, file_id: None }
+    }
+
+    /// A message to hide: its text or caption as HTML and its media file. `None` when it has neither.
+    pub fn message(html: &str, file_id: Option<&str>) -> Option<Stored> {
+        let html = html.trim();
+        if html.is_empty() && file_id.is_none() {
+            return None;
+        }
+        Some(Stored { text: html.to_owned(), html: true, file_id: file_id.map(str::to_owned) })
+    }
+}
 
 const SEND: &str = "Send this message to the required chat";
 
@@ -37,6 +79,12 @@ pub fn posted(owner: i64, first: &str, last: Option<&str>, id: i64) -> (Post, Ve
     let post = Post::new(format!("⚠️ {} sent a Spoiler!", texts::mention(owner, first, last)));
     let rows = vec![vec![Button::callback("Tap to reveal", format!("{PREFIX}{id}")).styled(Style::Plain)]];
     (post, rows)
+}
+
+/// The spoiler post `/spoil` sends: a link button, which still works once the post is forwarded to another chat.
+pub fn shared(owner: i64, first: &str, last: Option<&str>, id: i64, bot: &str) -> (Post, Vec<Vec<Button>>) {
+    let post = Post::new(format!("⚠️ {} sent a Spoiler!", texts::mention(owner, first, last)));
+    (post, vec![vec![Button::url("Tap to reveal", reveal_url(bot, id))]])
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

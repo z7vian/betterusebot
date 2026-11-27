@@ -1,7 +1,7 @@
 //! Text and image generation (7, 1) through any API that serves `POST /chat/completions` and
 //! `POST /images/generations` in the common format. Typing offers a text answer and an image; nothing is generated
 //! until a result is chosen. The posted message then shows `⏳` until the API answers, and is edited to the answer or
-//! the photo.
+//! the photo. A photo sent as data rather than a link is stored on Telegram first and then shown.
 
 use serde::Deserialize;
 use serde_json::json;
@@ -9,6 +9,7 @@ use serde_json::json;
 use super::{Failure, Request, Response};
 use crate::core::answer::{Answer, Article, Content, Post, escape};
 use crate::core::screen::Button;
+use crate::core::utilities::base64_decode;
 
 pub const NAME: &str = "AI Generation";
 /// The button above the offered results.
@@ -23,8 +24,6 @@ const TEXT_UNITS: usize = 4096;
 const CAPTION_UNITS: usize = 1024;
 const MAX_TOKENS: u32 = 1024;
 const SYSTEM: &str = "Answer in plain text without Markdown. Keep the answer short unless the user asks for detail.";
-const IMAGE_DATA: &str =
-    "The image service sent a file instead of a link, and a message sent inline can only show an image from a link.";
 
 /// The API settings from `.env`.
 #[derive(Clone, Copy, Debug)]
@@ -52,6 +51,18 @@ pub enum Outcome {
         url: String,
         caption: Post,
     },
+    /// A photo the bot must upload itself.
+    PhotoData {
+        data: Vec<u8>,
+        caption: Post,
+    },
+}
+
+/// A generated image: a link to it, or the file itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Picture {
+    Url(String),
+    Data(Vec<u8>),
 }
 
 /// The kind of a chosen result, or `None` when the result is not one of ours.
@@ -168,16 +179,19 @@ pub fn parse_text(response: &Response) -> Result<String, Failure> {
     text.map(str::to_owned).ok_or(Failure::Changed)
 }
 
-/// The image link of an image generation; `Ok(None)` when the API sent the image itself instead of a link.
-pub fn parse_image(response: &Response) -> Result<Option<String>, Failure> {
+/// The generated image: its link, or the file the API sent as base64 instead.
+pub fn parse_image(response: &Response) -> Result<Picture, Failure> {
     if let Some(failure) = failure(response.status) {
         return Err(failure);
     }
     let images: Images = serde_json::from_slice(&response.body).map_err(|_| Failure::Changed)?;
     let image = images.data.into_iter().next().ok_or(Failure::Changed)?;
     match (image.url, image.b64_json) {
-        (Some(url), _) if url.starts_with("https://") || url.starts_with("http://") => Ok(Some(url)),
-        (_, Some(data)) if !data.is_empty() => Ok(None),
+        (Some(url), _) if url.starts_with("https://") || url.starts_with("http://") => Ok(Picture::Url(url)),
+        (_, Some(data)) => {
+            let data = data.split_once(";base64,").map_or(data.as_str(), |(_, data)| data);
+            base64_decode(data, false).filter(|bytes| !bytes.is_empty()).map(Picture::Data).ok_or(Failure::Changed)
+        }
         _ => Err(Failure::Changed),
     }
 }
@@ -194,8 +208,8 @@ pub fn finish(kind: Kind, prompt: &str, response: Result<&Response, Failure>) ->
             Err(failure) => Outcome::Edit(failed(kind, prompt, failure)),
         },
         Kind::Image => match parse_image(response) {
-            Ok(Some(url)) => Outcome::Photo { url, caption: caption(prompt) },
-            Ok(None) => Outcome::Edit(notice(kind, prompt, IMAGE_DATA)),
+            Ok(Picture::Url(url)) => Outcome::Photo { url, caption: caption(prompt) },
+            Ok(Picture::Data(data)) => Outcome::PhotoData { data, caption: caption(prompt) },
             Err(failure) => Outcome::Edit(failed(kind, prompt, failure)),
         },
     }

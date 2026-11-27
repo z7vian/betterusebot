@@ -180,6 +180,30 @@ fn spoiler_buttons_and_links_round_trip() {
 }
 
 #[test]
+fn a_spoiler_post_for_forwarding_carries_a_link_button() {
+    let (post, rows) = spoiler::shared(OWNER, "Ann", None, 289, "examplebot");
+    assert!(post.html.contains("sent a Spoiler!"));
+    assert!(post.html.contains(&OWNER.to_string()));
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].len(), 1);
+    assert_eq!(rows[0][0].text, "Tap to reveal");
+    assert_eq!(rows[0][0].action, Action::Url("https://t.me/examplebot?start=spoilme_289".to_owned()));
+}
+
+#[test]
+fn a_message_becomes_a_spoiler_only_when_it_has_text_or_a_file() {
+    assert_eq!(spoiler::Stored::message("  ", None), None);
+    assert_eq!(
+        spoiler::Stored::message(" <b>hi</b> ", None),
+        Some(spoiler::Stored { text: "<b>hi</b>".to_owned(), html: true, file_id: None })
+    );
+    let bare = spoiler::Stored::message("", Some("file")).unwrap();
+    assert_eq!((bare.text.as_str(), bare.html, bare.file_id.as_deref()), ("", true, Some("file")));
+    let plain = spoiler::Stored::plain("<b>not html</b>");
+    assert_eq!((plain.text.as_str(), plain.html, plain.file_id), ("<b>not html</b>", false, None));
+}
+
+#[test]
 fn inline_message_ids_decode_to_their_parts() {
     let id: InlineMessageId = "AgAAABXNWwcAAAAAKgAAAE-XIcX_____".parse().unwrap();
     let parts = telegram::inline_id(&id).unwrap();

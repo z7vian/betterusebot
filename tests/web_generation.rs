@@ -1,5 +1,5 @@
 use betterusebot::core::answer::{Article, Content};
-use betterusebot::core::providers::generation::{self, Kind, Outcome, Setup};
+use betterusebot::core::providers::generation::{self, Kind, Outcome, Picture, Setup};
 use betterusebot::core::providers::{Failure, Method, Response};
 use betterusebot::core::screen::Action;
 
@@ -24,7 +24,7 @@ fn html(article: &Article) -> &str {
 fn edited(outcome: Outcome) -> String {
     match outcome {
         Outcome::Edit(post) => post.html,
-        other @ Outcome::Photo { .. } => panic!("expected a text edit, got {other:?}"),
+        other => panic!("expected a text edit, got {other:?}"),
     }
 }
 
@@ -132,7 +132,7 @@ fn a_long_answer_is_cut_to_one_message() {
 fn an_image_link_becomes_a_photo_with_the_prompt_as_caption() {
     let response = reply(200, include_str!("fixtures/generation/image_url.json"));
     let url = "https://media.pollinations.ai/efc2e00f0efff74dd70a3f5615f794dc6541e515e63c8384932fd59502a40063";
-    assert_eq!(generation::parse_image(&response), Ok(Some(url.to_owned())));
+    assert_eq!(generation::parse_image(&response), Ok(Picture::Url(url.to_owned())));
     let Outcome::Photo { url: photo, caption } = generation::finish(Kind::Image, "a red & apple", Ok(&response)) else {
         panic!("not a photo");
     };
@@ -141,12 +141,18 @@ fn an_image_link_becomes_a_photo_with_the_prompt_as_caption() {
 }
 
 #[test]
-fn an_image_sent_as_data_says_it_cannot_be_shown() {
+fn an_image_sent_as_data_is_decoded_for_the_storage_channel() {
     let response = reply(200, include_str!("fixtures/generation/image_b64.json"));
-    assert_eq!(generation::parse_image(&response), Ok(None));
-    let html = edited(generation::finish(Kind::Image, "a red apple", Ok(&response)));
-    assert!(html.starts_with("<blockquote expandable>🤔 a red apple</blockquote>\n⚠️ "));
-    assert!(html.contains("instead of a link"));
+    let Ok(Picture::Data(data)) = generation::parse_image(&response) else { panic!("image data expected") };
+    assert_eq!(data[..4], [0xFF, 0xD8, 0xFF, 0xE1]);
+    let Outcome::PhotoData { data: photo, caption } = generation::finish(Kind::Image, "a red apple", Ok(&response))
+    else {
+        panic!("photo data expected")
+    };
+    assert_eq!(photo, data);
+    assert_eq!(caption.html, "<blockquote expandable>🤔 a red apple</blockquote>");
+    let inline = reply(200, r#"{"data":[{"b64_json":"data:image/png;base64,aGVsbG8="}]}"#);
+    assert_eq!(generation::parse_image(&inline), Ok(Picture::Data(b"hello".to_vec())));
 }
 
 #[test]
@@ -170,6 +176,8 @@ fn bad_shapes_are_changed() {
     for body in ["<html>oops</html>", r#"{"data":[]}"#, r#"{"data":[{"url":"ftp://x"}]}"#, r#"{"data":[{}]}"#] {
         assert_eq!(generation::parse_image(&reply(200, body)), Err(Failure::Changed), "{body}");
     }
+    let broken = reply(200, r#"{"data":[{"b64_json":"!!!"}]}"#);
+    assert_eq!(generation::parse_image(&broken), Err(Failure::Changed));
     assert_eq!(generation::parse_text(&reply(404, "{}")), Err(Failure::Changed));
 }
 

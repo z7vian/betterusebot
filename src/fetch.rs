@@ -8,6 +8,7 @@ use reqwest::header::{HeaderName, HeaderValue};
 use tokio::sync::Semaphore;
 
 use crate::core::providers::{Failure, Method, Request, Response};
+use crate::core::utilities;
 
 /// The user agent of every request that does not set its own.
 pub const USER_AGENT: &str = "betterusebot (+https://github.com/z7vian/betterusebot)";
@@ -22,9 +23,13 @@ const DEFAULT_PAUSE: Duration = Duration::from_secs(30);
 const MAX_PAUSE: Duration = Duration::from_secs(3600);
 /// Most body bytes kept for reuse across all responses.
 const MAX_KEPT: usize = 32 << 20;
+/// Most redirects [`Fetch::final_url`] follows.
+const MAX_REDIRECTS: usize = 10;
 
 pub struct Fetch {
     client: reqwest::Client,
+    /// Follows redirects only to public addresses, for links users send.
+    expander: reqwest::Client,
     hosts: Mutex<HashMap<String, Arc<Host>>>,
     kept: Mutex<HashMap<Kept, (Instant, Response)>>,
 }
@@ -42,7 +47,7 @@ struct Kept {
 }
 
 impl Fetch {
-    /// Builds the client: rustls on ring with the webpki roots, a 3 s connect timeout, gzip and redirects.
+    /// Builds the clients: rustls on ring with the webpki roots, a 3 s connect timeout, gzip and redirects.
     pub fn new() -> Result<Fetch, String> {
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         // Another part of the process may have installed one first; the client below names ring itself.
@@ -53,13 +58,41 @@ impl Fetch {
             .map_err(|e| format!("tls: {e}"))?
             .with_root_certificates(roots)
             .with_no_client_auth();
-        let client = reqwest::Client::builder()
-            .tls_backend_preconfigured(tls)
-            .user_agent(USER_AGENT)
-            .connect_timeout(CONNECT_TIMEOUT)
+        let builder = |tls: rustls::ClientConfig| {
+            reqwest::Client::builder()
+                .tls_backend_preconfigured(tls)
+                .user_agent(USER_AGENT)
+                .connect_timeout(CONNECT_TIMEOUT)
+        };
+        let client = builder(tls.clone()).build().map_err(|e| format!("http client: {}", e.without_url()))?;
+        let expander = builder(tls)
+            .redirect(reqwest::redirect::Policy::custom(redirect))
             .build()
             .map_err(|e| format!("http client: {}", e.without_url()))?;
-        Ok(Fetch { client, hosts: Mutex::default(), kept: Mutex::default() })
+        Ok(Fetch { client, expander, hosts: Mutex::default(), kept: Mutex::default() })
+    }
+
+    /// Where `url` leads: HEAD first, then GET when HEAD fails or is refused, following at most 10 redirects and
+    /// none to a private address. The final status and URL; the body is never read.
+    pub async fn final_url(&self, url: &str, timeout: Duration) -> Result<(u16, String), Failure> {
+        let url = reqwest::Url::parse(url).map_err(|_| Failure::Changed)?;
+        if !public(&url) {
+            return Err(Failure::Blocked);
+        }
+        let host = self.host(url.host_str().unwrap_or_default());
+        host.check()?;
+        let _slot = host.slots.acquire().await.map_err(|_| Failure::Network)?;
+        let reply = match self.expander.head(url.clone()).timeout(timeout).send().await {
+            Ok(reply) if reply.status().as_u16() < 400 => reply,
+            _ => self.expander.get(url).timeout(timeout).send().await.map_err(|e| failure(&e))?,
+        };
+        let status = reply.status().as_u16();
+        if status == 429 {
+            let pause = reply.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(retry_after);
+            host.pause(pause.unwrap_or(DEFAULT_PAUSE));
+            return Err(Failure::RateLimited);
+        }
+        Ok((status, reply.url().to_string()))
     }
 
     /// Sends `request`, giving up after `timeout`. Reuses a kept response of an identical request.
@@ -179,4 +212,19 @@ pub fn retry_after(value: &str) -> Option<Duration> {
 
 fn failure(e: &reqwest::Error) -> Failure {
     if e.is_timeout() { Failure::Timeout } else { Failure::Network }
+}
+
+/// The redirect rule of [`Fetch::final_url`].
+fn redirect(attempt: reqwest::redirect::Attempt) -> reqwest::redirect::Action {
+    if attempt.previous().len() > MAX_REDIRECTS {
+        attempt.error("too many redirects")
+    } else if public(attempt.url()) {
+        attempt.follow()
+    } else {
+        attempt.error("a redirect to a private address")
+    }
+}
+
+fn public(url: &reqwest::Url) -> bool {
+    matches!(url.scheme(), "http" | "https") && url.host_str().is_some_and(utilities::public_host)
 }

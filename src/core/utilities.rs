@@ -1,9 +1,13 @@
 //! The Utilities provider: offline text tools, one inline result each, in a fixed order.
 
 use std::fmt::Write as _;
+use std::net::{IpAddr, Ipv4Addr};
 
-use super::answer::{Answer, Article, Content, Post, escape};
+use serde::Deserialize;
+
+use super::answer::{Answer, Article, Content, Post, Preview, escape};
 use super::created;
+use super::providers::{Failure, Request, Response};
 use super::screen::{Action, Button, Style};
 
 const BUTTON: &str = "ഇതൊക്കെ എങ്ങനെ സ്പ്ലൈൻ ആക്കും? \nFeature inspired by WJClub";
@@ -80,6 +84,27 @@ const WEB_LOCATION_FLAG: u32 = 1 << 24;
 const HEX: &[u8; 16] = b"0123456789abcdef";
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+/// The sticker set with Telegram's animated emoji, which holds the coin.
+pub const COIN_SET: &str = "AnimatedEmojies";
+
+/// Morse audio: 8 kHz mono 8-bit PCM, a 500 Hz tone, 60 ms per unit (20 words per minute).
+const MORSE_RATE: u32 = 8000;
+const UNIT_SAMPLES: usize = 480;
+const UNIT_MS: usize = 60;
+/// One period of the tone, 16 samples at 8 kHz.
+const SINE: [u8; 16] = [128, 165, 196, 217, 224, 217, 196, 165, 128, 91, 60, 39, 32, 39, 60, 91];
+/// Samples over which a tone fades in and out, so it does not click.
+const RAMP: i32 = 40;
+
+const RATES_URL: &str = "https://api.frankfurter.dev/v2/rate";
+const RATES_SITE: &str = "https://frankfurter.dev";
+/// Seconds an exchange rate is reused for.
+const RATES_KEEP: u32 = 600;
+/// Words a conversion may hold between its amount and currencies.
+const CONNECTORS: [&str; 6] = ["to", "in", "into", "as", "=", "->"];
+
+const RECEIVED: &str = "<b>Received URL, <i>Please Wait</i></b>";
+
 /// The random outcomes of one inline answer: coin side, dice and dart faces in `1..=6`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Roll {
@@ -106,6 +131,60 @@ pub enum Followup {
     /// Look the sticker set up, then edit with [`sticker_set_emoji`], [`sticker_set_owner`] or
     /// [`sticker_set_missing`].
     StickerSet { name: String, owner: bool },
+    /// Show `caption` with the Morse code as audio ([`morse_wav`]) when it can be stored, else `caption` alone.
+    Morse { caption: Post, audio: MorseAudio },
+    /// Send [`rate_request`], then edit with [`converted`].
+    Currency(Conversion),
+    /// Follow the link's redirects, then edit with [`expanded`].
+    Expand(String),
+    /// Read the public channel post, then copy it into the message or edit with [`channel_post_failed`] or
+    /// [`channel_post_missing`].
+    ChannelPost(PostLink),
+}
+
+/// The audio file of a Morse code, as the original names it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MorseAudio {
+    pub code: String,
+    pub file_name: String,
+    pub title: String,
+    pub performer: String,
+}
+
+/// A currency conversion: `amount` as typed (without thousands separators), ISO codes in uppercase.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Conversion {
+    pub amount: String,
+    pub from: String,
+    pub to: String,
+}
+
+/// A post of a public channel: `t.me/<channel>/<id>`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PostLink {
+    pub url: String,
+    pub channel: String,
+    pub id: i32,
+}
+
+/// Which set a coin, dice or dart sticker comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RollSet {
+    /// [`COIN_SET`].
+    Coin,
+    /// Telegram's set for the 🎲 dice.
+    Dice,
+    /// Telegram's set for the 🎯 dice.
+    Dart,
+}
+
+/// A sticker the original sends right before a coin, dice or dart result: the sticker in `set` whose emoji is
+/// `emoji`, offered with the result id `id`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RollSticker {
+    pub id: String,
+    pub set: RollSet,
+    pub emoji: String,
 }
 
 /// A Bot API inline message id, decoded; Telegram hands out either layout.
@@ -198,18 +277,49 @@ pub fn answer(query: &str, roll: Roll, asker: &Asker<'_>) -> Answer {
     Answer { results, button, next_offset: None }
 }
 
-/// What to do once the result `result_id` was chosen for `query`; None leaves the message as posted.
-pub fn chosen(result_id: &str, query: &str, asker: &Asker<'_>, now_unix: i64) -> Option<Followup> {
+/// What to do once the result `result_id` was chosen for `query`; None leaves the message as posted. `bot` is the
+/// bot's username, which names the Morse audio.
+pub fn chosen(result_id: &str, query: &str, asker: &Asker<'_>, bot: &str, now_unix: i64) -> Option<Followup> {
     let name = || query.trim().to_string();
     match result_id {
         "turibotdcheck" => Some(Followup::Keyboard(check_rows())),
         "mtusb_sticker_set_short_name" => Some(Followup::StickerSet { name: name(), owner: false }),
         "mtusb_sticker_set_239556789_heck" => Some(Followup::StickerSet { name: name(), owner: true }),
-        "morsecode" => Some(Followup::Edit(morse_caption(query, &morse(query)))),
+        "morsecode" => {
+            let code = morse(query);
+            let audio = MorseAudio {
+                file_name: format!("@{bot}.wav"),
+                title: format!("@{bot} {code}"),
+                performer: format!("{query} @{bot}"),
+                code,
+            };
+            Some(Followup::Morse { caption: morse_caption(query, &audio.code), audio })
+        }
+        "unshortlongurls" if is_url(query) => Some(Followup::Expand(name())),
+        "unshortlongurls" => Some(Followup::Edit(expand_failed(query))),
+        "moshanampublicstuff" => {
+            Some(post_link(query).map_or_else(|| Followup::Edit(channel_post_usage()), Followup::ChannelPost))
+        }
         "calculator" => Some(Followup::Edit(calculation(query))),
+        "currency" => Some(conversion(query).map_or_else(|| Followup::Edit(invalid(query)), Followup::Currency)),
         "info_complete_TG" => Some(Followup::Edit(Post::new(format!("{CREATION}{}", you(asker, now_unix))))),
         _ => None,
     }
+}
+
+/// The sticker the original sends right before the result `article_id`: the coin before heads, the dice and dart
+/// faces before their texts.
+pub fn roll_sticker(article_id: &str) -> Option<RollSticker> {
+    if article_id == "rand coni head" {
+        return Some(RollSticker { id: "rand coin head".to_string(), set: RollSet::Coin, emoji: "🪙".to_string() });
+    }
+    let (prefix, set, face) = if let Some(face) = article_id.strip_prefix("roll dice ") {
+        ("rand dice", RollSet::Dice, face)
+    } else {
+        ("rand dart", RollSet::Dart, article_id.strip_prefix("throw dart ")?)
+    };
+    let face: u8 = face.parse().ok().filter(|&face| face < 6)?;
+    Some(RollSticker { id: format!("{prefix} {face}"), set, emoji: format!("{}\u{20e3}", face + 1) })
 }
 
 /// `<title>: <emoji> <emoji> …`, the title linking to the set.
@@ -229,6 +339,269 @@ pub fn sticker_set_missing(name: &str) -> Post {
 
 pub fn morse_caption(text: &str, code: &str) -> Post {
     Post::new(format!("Morse Code of <b>{}</b>: <blockquote expandable>{}</blockquote>", escape(text), escape(code)))
+}
+
+/// A WAV file of `code` as [`morse`] writes it: a dot is one unit of tone, a dash three, with one unit of silence
+/// between them, three between letters and seven between words.
+pub fn morse_wav(code: &str) -> Vec<u8> {
+    let marks = morse_marks(code);
+    let samples: usize = marks.iter().map(|&(_, units)| units * UNIT_SAMPLES).sum();
+    let data = u32::try_from(samples).unwrap_or(u32::MAX - 36);
+    let mut wav = Vec::with_capacity(44 + samples);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16_u32.to_le_bytes());
+    wav.extend_from_slice(&1_u16.to_le_bytes());
+    wav.extend_from_slice(&1_u16.to_le_bytes());
+    wav.extend_from_slice(&MORSE_RATE.to_le_bytes());
+    wav.extend_from_slice(&MORSE_RATE.to_le_bytes());
+    wav.extend_from_slice(&1_u16.to_le_bytes());
+    wav.extend_from_slice(&8_u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data.to_le_bytes());
+    for (tone, units) in marks {
+        let length = units * UNIT_SAMPLES;
+        if !tone {
+            wav.resize(wav.len() + length, 128);
+            continue;
+        }
+        for at in 0..length {
+            let fade = i32::try_from(at.min(length - 1 - at)).unwrap_or(RAMP).min(RAMP);
+            let wave = i32::from(SINE[at % SINE.len()]) - 128;
+            wav.push(u8::try_from(128 + wave * fade / RAMP).unwrap_or(128));
+        }
+    }
+    wav
+}
+
+/// How long [`morse_wav`] plays, in whole seconds, at least one.
+pub fn morse_seconds(code: &str) -> u32 {
+    let units: usize = morse_marks(code).iter().map(|&(_, units)| units).sum();
+    u32::try_from((units * UNIT_MS).div_ceil(1000)).unwrap_or(u32::MAX).max(1)
+}
+
+/// Tone (`true`) and silence lengths in units.
+fn morse_marks(code: &str) -> Vec<(bool, usize)> {
+    let mut marks = Vec::new();
+    for (w, word) in code.split(" / ").enumerate() {
+        if w > 0 {
+            marks.push((false, 7));
+        }
+        for (l, letter) in word.split(' ').filter(|letter| !letter.is_empty()).enumerate() {
+            if l > 0 {
+                marks.push((false, 3));
+            }
+            for (s, symbol) in letter.chars().enumerate() {
+                if s > 0 {
+                    marks.push((false, 1));
+                }
+                marks.push((true, if symbol == '-' { 3 } else { 1 }));
+            }
+        }
+    }
+    marks
+}
+
+/// Whether the query is one web link, as the link expander takes it.
+pub fn is_url(text: &str) -> bool {
+    let text = text.trim();
+    let rest = ["https://", "http://"].iter().find_map(|scheme| {
+        text.get(..scheme.len()).filter(|head| head.eq_ignore_ascii_case(scheme)).map(|_| &text[scheme.len()..])
+    });
+    rest.is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/')) && !text.contains(char::is_whitespace)
+}
+
+/// Whether `host` (IPv6 in brackets, as in a URL) may be fetched for a user: not this machine or a private network.
+pub fn public_host(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    let local = [".localhost", ".local", ".internal", ".lan", ".home.arpa"];
+    if host.is_empty() || host == "localhost" || local.iter().any(|suffix| host.ends_with(suffix)) {
+        return false;
+    }
+    let bare = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(&host);
+    match bare.parse::<IpAddr>() {
+        Ok(IpAddr::V4(ip)) => public_v4(ip),
+        Ok(IpAddr::V6(ip)) => {
+            if let Some(mapped) = ip.to_ipv4_mapped() {
+                public_v4(mapped)
+            } else {
+                let first = ip.segments()[0];
+                !(ip.is_loopback() || ip.is_unspecified() || ip.is_multicast())
+                    && first & 0xfe00 != 0xfc00
+                    && first & 0xffc0 != 0xfe80
+            }
+        }
+        Err(_) => !bare.bytes().all(|b| b.is_ascii_digit() || b == b'.'),
+    }
+}
+
+fn public_v4(ip: Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    !(ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || ip.is_unspecified()
+        || ip.is_broadcast()
+        || ip.is_multicast()
+        || ip.is_documentation()
+        || a == 0
+        || (a == 100 && b & 0xc0 == 64))
+}
+
+/// The edit after following `link`: where it leads (final status and URL), or why that failed. A link that ends in
+/// an error page counts as expanded only when it was redirected somewhere else.
+pub fn expanded(link: &str, result: Result<(u16, String), Failure>) -> Post {
+    let Ok((status, target)) = result else {
+        return expand_failed(link);
+    };
+    let moved = target.trim_end_matches('/') != link.trim().trim_end_matches('/');
+    if !moved && status >= 400 {
+        return expand_failed(link);
+    }
+    let head = if moved { "🔗 <b>Expanded</b>" } else { "🔗 <b>Not a short link</b>, it leads nowhere else:" };
+    let html = format!("{head} <a href=\"{}\">link</a>\n\n{}", escape(link.trim()), escape(&target));
+    Post::new(html).preview(Preview::Url(target))
+}
+
+/// The original's text when a link cannot be expanded.
+pub fn expand_failed(link: &str) -> Post {
+    Post::new(format!(
+        "<b>Sorry, I couldn't expand that <a href=\"{}\">link</a>. It might be broken or offline.</b>",
+        escape(link.trim())
+    ))
+}
+
+/// A conversion like `100 usd to eur`, `usd eur` (one unit) or `USD in EUR 1,000`; None when it is not one.
+pub fn conversion(query: &str) -> Option<Conversion> {
+    let mut amount = None;
+    let mut codes = Vec::with_capacity(2);
+    for word in query.split_whitespace() {
+        let lower = word.to_ascii_lowercase();
+        if CONNECTORS.contains(&lower.as_str()) {
+            continue;
+        }
+        if word.len() == 3 && word.bytes().all(|b| b.is_ascii_alphabetic()) {
+            codes.push(word.to_ascii_uppercase());
+            continue;
+        }
+        let number = word.replace(',', "");
+        let value: f64 = number.parse().ok()?;
+        if amount.is_some() || !value.is_finite() || value < 0.0 {
+            return None;
+        }
+        amount = Some(number);
+    }
+    let [from, to] = <[String; 2]>::try_from(codes).ok()?;
+    Some(Conversion { amount: amount.unwrap_or_else(|| "1".to_string()), from, to })
+}
+
+/// The rate request of `conversion`, from Frankfurter (free, no key).
+pub fn rate_request(conversion: &Conversion) -> Request {
+    let url = format!("{RATES_URL}/{}/{}", conversion.from, conversion.to);
+    Request::get(url).header("accept", "application/json").keep(RATES_KEEP)
+}
+
+#[derive(Deserialize)]
+struct Rate {
+    rate: f64,
+    date: String,
+}
+
+/// The edit after the rate request of `conversion` for `query` answered `response`, or failed.
+pub fn converted(query: &str, conversion: &Conversion, response: Result<&Response, Failure>) -> Post {
+    let failure = match response {
+        Ok(response) if (200..300).contains(&response.status) => match serde_json::from_slice::<Rate>(&response.body) {
+            Ok(rate) if rate.rate.is_finite() => return conversion_post(conversion, &rate),
+            _ => Failure::Changed,
+        },
+        Ok(response) if matches!(response.status, 400 | 404 | 422) => return invalid(query),
+        Ok(response) if response.status >= 500 => Failure::Network,
+        Ok(_) => Failure::Changed,
+        Err(failure) => failure,
+    };
+    Post::new(format!("⚠️ Could not convert <code>{}</code>: {}.", escape(query), failure.text()))
+}
+
+fn conversion_post(conversion: &Conversion, rate: &Rate) -> Post {
+    let Conversion { amount, from, to } = conversion;
+    let result = amount.parse::<f64>().unwrap_or_default() * rate.rate;
+    Post::new(format!(
+        "💱 <b>{} {from}</b> = <b>{} {to}</b>\n<i>1 {from} = {} {to}, rate of {}</i>\n\
+         <a href=\"{RATES_SITE}\">Frankfurter</a>",
+        escape(amount),
+        money(result),
+        rate.rate,
+        escape(&rate.date)
+    ))
+}
+
+/// Two decimals, or up to eight for amounts below one cent.
+fn money(value: f64) -> String {
+    if value.abs() >= 0.01 || value.abs() < f64::MIN_POSITIVE {
+        return format!("{value:.2}");
+    }
+    let text = format!("{value:.8}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    if text == "0" || text == "-0" { format!("{value:.2e}") } else { text.to_string() }
+}
+
+/// The original's answer to anything that is not a conversion.
+pub fn invalid(query: &str) -> Post {
+    Post::new(format!("INvalid expreSSion <code>{}</code>", escape(query)))
+}
+
+/// A public channel post link: `[https://]t.me/[s/]<channel>/<id>`, also on `telegram.me` and `telegram.dog`.
+pub fn post_link(text: &str) -> Option<PostLink> {
+    let text = text.trim();
+    let lower = text.to_ascii_lowercase();
+    let start = ["https://", "http://"].iter().find_map(|scheme| lower.strip_prefix(scheme)).unwrap_or(&lower);
+    let start = start.strip_prefix("www.").unwrap_or(start);
+    let path = ["t.me/", "telegram.me/", "telegram.dog/"].iter().find_map(|host| start.strip_prefix(host))?;
+    let path = &text[text.len() - path.len()..];
+    let path = path.split(['?', '#']).next().unwrap_or_default().trim_end_matches('/');
+    let path = path.strip_prefix("s/").unwrap_or(path);
+    let (channel, id) = path.split_once('/')?;
+    let id: i32 = id.parse().ok().filter(|&id| id > 0)?;
+    let valid = (4..=32).contains(&channel.len())
+        && channel.starts_with(|c: char| c.is_ascii_alphabetic())
+        && channel.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    valid.then(|| PostLink { url: format!("https://t.me/{channel}/{id}"), channel: channel.to_string(), id })
+}
+
+/// The edit when the query is not a public channel post link.
+pub fn channel_post_usage() -> Post {
+    Post::new(
+        "<b>Send a public channel post link</b>, like <code>https://t.me/telegram/1</code>, to copy that post here. \
+         Links to private channels (<code>t.me/c/…</code>) can't be read by a bot.",
+    )
+}
+
+/// The edit when the post does not exist, was deleted or has nothing a bot can copy.
+pub fn channel_post_missing(link: &PostLink) -> Post {
+    Post::new(format!(
+        "<b>Nothing to copy</b>: <a href=\"{}\">this post</a> doesn't exist, was deleted, or holds something a \
+         message sent inline can't show (a sticker, poll, game or service message).",
+        link.url
+    ))
+}
+
+/// The edit when Telegram refused to give the bot the post, or to show it here; `error` is Telegram's error name.
+pub fn channel_post_failed(link: &PostLink, error: &str) -> Post {
+    let reason = match error {
+        "CHANNEL_PRIVATE" => "The channel is private, or Telegram doesn't let a bot read a channel it hasn't joined.",
+        "CHANNEL_INVALID" | "MSG_ID_INVALID" => "Telegram doesn't know that channel or post.",
+        "USERNAME_NOT_OCCUPIED" | "USERNAME_INVALID" | "PEER_NOT_FOUND" => "No public channel has that username.",
+        "CHAT_FORWARDS_RESTRICTED" => "The channel doesn't allow copying its posts.",
+        "MEDIA_CAPTION_TOO_LONG" | "MESSAGE_TOO_LONG" => "The post is too long to show in this message.",
+        "BOT_METHOD_INVALID" => "Telegram doesn't let bots read channel posts this way.",
+        _ => "Telegram refused the request.",
+    };
+    Post::new(format!(
+        "<b>Couldn't copy <a href=\"{}\">this post</a></b>: {reason}\n<i>Telegram said</i> <code>{}</code>",
+        link.url,
+        escape(error)
+    ))
 }
 
 /// The reply to a press on a Utilities button; None when `data` is not one. `inline` is the pressed message's
@@ -251,7 +624,10 @@ pub fn press(data: &str, inline: Option<&InlineId>) -> Option<PressReply> {
         "mtusb_sticker_set_short_name"
         | "mtusb_sticker_set_239556789_heck"
         | "morsecode"
+        | "unshortlongurls"
+        | "moshanampublicstuff"
         | "calculator"
+        | "currency"
         | "info_complete_TG" => Some(PressReply::default()),
         _ => None,
     }
@@ -479,11 +855,12 @@ fn text_tools(query: &str, q: &str) -> Vec<Article> {
     tools
 }
 
-/// Sticker sets, code points, Morse, calculator and creation date, in order.
+/// Sticker sets, code points, Morse, the link tools, calculator, currency and creation date, in order; the link
+/// expander only for a link.
 fn tools(query: &str, q: &str) -> Vec<Article> {
     let emoji = format!("✨ get the emojies in this sticker_set {query}");
     let creator = format!("☠️ find the creator of sticker set {query}");
-    vec![
+    let mut tools = vec![
         article("mtusb_sticker_set_short_name", emoji, format!("<b>✨ get the emojies in this sticker_set {q}</b>"))
             .rows(wait("mtusb_sticker_set_short_name")),
         article("mtusb_sticker_set_239556789_heck", creator, format!("<b>☠️ find the creator of sticker set {q}</b>"))
@@ -501,11 +878,39 @@ fn tools(query: &str, q: &str) -> Vec<Article> {
         Article::new("morsecode", "Morse Code Generator", Content::Text(morse_caption(query, &morse(query))))
             .description(format!(" ▶️ {query} "))
             .rows(wait("morsecode")),
+    ];
+    let link = is_url(query);
+    let received = || {
+        if link {
+            Post::new(format!("<b>Received <a href=\"{q}\">URL</a>, <i>Please Wait</i></b>"))
+                .preview(Preview::Url(query.trim().to_string()))
+        } else {
+            Post::new(RECEIVED)
+        }
+    };
+    if link {
+        tools.push(
+            Article::new("unshortlongurls", " to unscramble links in no time", Content::Text(received()))
+                .description(" Send me the link you want to unshort ")
+                .rows(wait("unshortlongurls")),
+        );
+    }
+    tools.push(
+        Article::new("moshanampublicstuff", "Click Here to steal Public Channel stuffs", Content::Text(received()))
+            .description(
+                " With this update, we're helping theives to bring back the content that they want on Telegram and \
+                 ensure that it…",
+            )
+            .rows(wait("moshanampublicstuff")),
+    );
+    tools.extend([
         article("calculator", format!("Calculate {query}"), format!("<b>Calculate {q}</b>")).rows(wait("calculator")),
+        article("currency", format!("Convert {query}"), format!("<b>Convert {q}</b>")).rows(wait("currency")),
         article("info_complete_TG", "Guess your Telegram Creation Date", format!("{CREATION}{LOADING}"))
             .description(" inspired by @Superuser27 (Interpolation on known registration dates of certain IDs) ")
             .rows(wait("info_complete_TG")),
-    ]
+    ]);
+    tools
 }
 
 fn tiny(id: &str, query: &str, map: fn(char) -> char) -> Article {

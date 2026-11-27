@@ -13,8 +13,10 @@ Type `@<bot username> <query>` in any chat and the bot answers from the search p
   - `@bot <category> <provider> <query>` searches one provider on the fly (`@bot 4 36 hello`);
   - anything else goes to your chosen provider.
 - Providers that work without a key:
-  - **Utilities** (`4 36`): coin, dice, dart, clappy text, hex, base64, tiny text, Press F, Unicode, Morse code (as
-    text), calculator, sticker set lookups, account creation date and more.
+  - **Utilities** (`4 36`): coin, dice and dart (with Telegram's own stickers), clappy text, hex, base64, tiny text,
+    Press F, Unicode, Morse code (as audio), calculator, currency conversion
+    (rates from [Frankfurter](https://frankfurter.dev)), short link expansion, copying a public channel post from
+    its `t.me` link, sticker set lookups, account creation date and more.
   - **No SPOILERs Bot** (`4 4`): post a text that opens with a tap.
   - **TG Contacts** (`4 75`): Telegram's support and volunteer accounts.
   - **Let Me Bot** (`6 81`): search links for 14 sites.
@@ -37,9 +39,16 @@ Type `@<bot username> <query>` in any chat and the bot answers from the search p
 - A site that is slow, refuses the search or changed its pages gives no results and says so in the button above
   them; the other providers keep working. Answers are reused for 10 minutes, failures for 30 seconds.
 - `/info`: share a user from the keyboard to get a guess of when their account was created.
+- `/spoil`: reply to a message in the bot chat (text with formatting, or media with a caption) to get a spoiler post
+  you can forward anywhere; tapping it opens the hidden message.
+- Any other message in the bot chat gets a menu:
+  - text and links: render as MarkdownV2, HTML or legacy Markdown, format as a rich message, decode a `file_id`, and
+    open a link with a large preview;
+  - photos, files, voice, audio and stickers: decode the `file_id`, show the data center and upload date, resize a
+    photo to banner and post sizes, or make a live photo from a photo and a video.
 - `/start`, `/help`, `/privacy`, `/developer_info`.
 
-The bot answers commands in private chats only. Messages it posts through inline mode work in any chat.
+The bot answers messages in private chats only. Messages it posts through inline mode work in any chat.
 
 ## Running it
 
@@ -71,6 +80,7 @@ The bot answers commands in private chats only. Messages it posts through inline
    | `GEN_TEXT_MODEL` | Generation: the model for text answers |
    | `GEN_IMAGE_MODEL` | Generation: the model for images (`/images/generations`); without it only text is offered |
    | `GEN_DAILY_LIMIT` | Generation: answers per user per day (20 when empty) |
+   | `STORAGE_CHAT_ID` | optional: the id (`-100…`) of a private channel where the bot is an admin. A message sent through inline mode can only be edited to a file Telegram already stores, so the bot first posts the files it makes (the Morse code audio of Utilities, and images a generation API sends as data instead of a link) to this channel. Without it, the bot posts each file to the user's own chat with the bot and deletes it there once stored; a user who never started the bot gets the text version |
 
    Generation needs `GEN_BASE_URL`, `GEN_API_KEY` and `GEN_TEXT_MODEL`. Environment variables with the same names
    win over `.env`.

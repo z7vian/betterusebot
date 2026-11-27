@@ -27,6 +27,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         BotCommand::new("help", "How to use me"),
         BotCommand::new("settings", "Change your Settings"),
         BotCommand::new("info", "Guess when an account was created"),
+        BotCommand::new("spoil", "Reply to a message to hide it as a spoiler"),
         BotCommand::new("privacy", "What the bot stores"),
         BotCommand::new("developer_info", "About Bot"),
     ])

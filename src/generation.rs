@@ -11,7 +11,7 @@ use crate::core::answer::{Answer, Post};
 use crate::core::providers::Failure;
 use crate::core::providers::generation::{self, Outcome, Setup};
 use crate::core::query;
-use crate::{State, now, telegram};
+use crate::{State, now, telegram, uploads};
 
 /// How long an answer may take; image models are slow.
 const TIMEOUT: Duration = Duration::from_secs(60);
@@ -51,6 +51,9 @@ pub async fn chosen(state: &State, client: &Client, result: &ChosenInlineResult)
     match generation::finish(kind, prompt, response.as_ref().map_err(|failure| *failure)) {
         Outcome::Edit(post) => edit(client, id, &post).await,
         Outcome::Photo { url, caption } => photo(client, id, url, &caption, prompt).await,
+        Outcome::PhotoData { data, caption } => {
+            stored(state, client, id, result.from_user.id, &data, &caption, prompt).await
+        }
     }
 }
 
@@ -69,6 +72,25 @@ async fn photo(client: &Client, id: InlineMessageId, url: String, caption: &Post
     match client.edit_inline_media(id.clone(), media).await {
         Ok(()) => Ok(()),
         Err(e) if e.is("MESSAGE_NOT_MODIFIED") => Ok(()),
+        Err(_) => edit(client, id, &generation::photo_failed(prompt)).await,
+    }
+}
+
+/// Turns the message into a photo the API sent as a file, by storing it first.
+async fn stored(
+    state: &State,
+    client: &Client,
+    id: InlineMessageId,
+    user: i64,
+    data: &[u8],
+    caption: &Post,
+    prompt: &str,
+) -> Result<()> {
+    let Some(file) = uploads::upload(state, client, user, data, "image.jpg", uploads::Kind::Photo).await else {
+        return edit(client, id, &generation::photo_failed(prompt)).await;
+    };
+    match uploads::show(client, id.clone(), &file, caption).await {
+        Ok(()) => Ok(()),
         Err(_) => edit(client, id, &generation::photo_failed(prompt)).await,
     }
 }

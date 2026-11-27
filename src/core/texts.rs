@@ -13,8 +13,12 @@ pub const HIDE_KEYBOARD: &str = "🔽 Hide Keyboard 🔽";
 pub const KEYBOARD_GONE: &str = "The keyboard is gone! /info if you need it again.";
 
 pub const PRIVACY: &str = "— Bot stores your user id with the search provider you pick in /settings.\n— Bot stores \
-                           the text of each spoiler you post, with your user id and the time you posted it.\n— \
-                           Nothing else is stored.\n— /developer_info";
+                           the text of each spoiler you post, with your user id and the time you posted it.\n— The \
+                           images it generates for you and the Morse code audio it makes are stored on Telegram once \
+                           (in the bot's private storage channel when it has one, else briefly in your chat with the \
+                           bot, then deleted there), so they can be shown in your chats.\n— Links \
+                           you expand are opened by the bot's server; currency conversions ask frankfurter.dev for \
+                           the rate.\n— Nothing else is stored.\n— /developer_info";
 
 /// A user's name as the bot shows it: first and last name with one space between, even when there is no last name.
 pub fn full_name(first: &str, last: Option<&str>) -> String {
@@ -52,7 +56,9 @@ pub fn help(user_id: i64, first: &str, last: Option<&str>, bot: &str) -> Screen 
          shown and updated in the description as you type.</blockquote>\n<blockquote expandable>— /info - Guess when \
          a Telegram account was created: share a user with the keyboard it shows.</blockquote>\n<blockquote \
          expandable>— <b>To post spoiler content in other chats</b>\n\n<b>Text based Spoilers</b>\n    — \
-         <code>@{bot} 4 4 Hold that door!</code>\n</blockquote>\n<blockquote expandable>— <b>These commands are also \
+         <code>@{bot} 4 4 Hold that door!</code>\n\n<b>Message based Spoilers</b>\n    — Send me the message to \
+         hide (text with formatting, or media with a caption)\n    — Reply to it here with /spoil\n    — Forward the \
+         post I send to any chat\n</blockquote>\n<blockquote expandable>— <b>These commands are also \
          supported:</b>:\n    — /start - Check if bot is online\n    — /privacy - View the <b>MANDATORY</b> Bot \
          Privacy Policy\n    — /developer_info - About Bot\n    — /help - Sends this message; I'll tell you more \
          about myself!\n\n    — /settings - Change your Settings\n</blockquote>\n\nThis bot was created by a team of \

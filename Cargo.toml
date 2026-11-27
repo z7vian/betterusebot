@@ -9,6 +9,7 @@ repository = "https://github.com/z7vian/betterusebot"
 publish = false
 
 [dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip"] }
 rusqlite = { version = "0.40", features = ["bundled"] }
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
@@ -33,3 +34,5 @@ module_name_repetitions = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 must_use_candidate = "allow"
+# vaegram's request futures are large by design; boxing each await would add an allocation per update.
+large_futures = "allow"

@@ -1,12 +1,16 @@
-use betterusebot::core::answer::{Answer, Content};
+use betterusebot::core::answer::{Answer, Content, Preview};
 use betterusebot::core::created;
+use betterusebot::core::providers::{Failure, Response};
 use betterusebot::core::screen::Action;
-use betterusebot::core::utilities::{self, Asker, FileLocation, Followup, InlineId, PressReply, Roll, UniqueLocation};
+use betterusebot::core::utilities::{
+    self, Asker, Conversion, FileLocation, Followup, InlineId, PostLink, PressReply, Roll, RollSet, UniqueLocation,
+};
 
 const ASKER: Asker<'static> = Asker { id: 5_000_000_001, first_name: "Ann", last_name: None };
 const HEADS: Roll = Roll { heads: true, dice: 2, dart: 3 };
 const TAILS: Roll = Roll { heads: false, dice: 6, dart: 1 };
 const NOW: i64 = 1_800_000_000;
+const BOT: &str = "betterusebot";
 
 fn ids(answer: &Answer) -> Vec<&str> {
     answer.results.iter().map(|a| a.id.as_str()).collect()
@@ -57,7 +61,9 @@ fn results_keep_the_original_order() {
             "mtusb_sticker_set_239556789_heck",
             "JuanPotato UnicodeInfoBot",
             "morsecode",
+            "moshanampublicstuff",
             "calculator",
+            "currency",
             "info_complete_TG",
             "whatsmycolorbot mendelmaleh tg_colorbot",
             "dcdunkan FILE_ID",
@@ -74,7 +80,7 @@ fn tails_and_invalid_base64_drop_their_results() {
     assert!(ids.contains(&"rand coin tail"));
     assert!(!ids.contains(&"rand coni head"));
     assert!(!ids.contains(&"b64d"));
-    assert_eq!(ids.len(), 22);
+    assert_eq!(ids.len(), 24);
 }
 
 #[test]
@@ -152,7 +158,7 @@ fn calculator_handles_precedence_signs_and_failures() {
     assert_eq!(utilities::calculate("1/0"), None);
     assert_eq!(utilities::calculate("2(3)"), None);
     assert_eq!(utilities::calculate("sos"), None);
-    let Some(Followup::Edit(post)) = utilities::chosen("calculator", "(2+2)*3", &ASKER, NOW) else {
+    let Some(Followup::Edit(post)) = utilities::chosen("calculator", "(2+2)*3", &ASKER, BOT, NOW) else {
         panic!("edit expected")
     };
     assert_eq!(post.html, "🤖 <code>(2+2)*3</code> <b>=</b> 12");
@@ -245,12 +251,190 @@ fn dates_print_like_javascript_to_date_string() {
 #[test]
 fn creation_date_result_names_the_asker() {
     let asker = Asker { id: 805_158_066, first_name: "A<B", last_name: Some("C") };
-    let Some(Followup::Edit(post)) = utilities::chosen("info_complete_TG", "", &asker, 1_563_208_000 + 3 * 31_556_952)
-    else {
+    let now = 1_563_208_000 + 3 * 31_556_952;
+    let Some(Followup::Edit(post)) = utilities::chosen("info_complete_TG", "", &asker, BOT, now) else {
         panic!("edit expected")
     };
     assert!(post.html.ends_with(
         "👤 You\n ├ id: 805158066\n ├ first_name: A&lt;B\n ├ last_name: C\n └ registered: Approximately Mon Jul 15 2019 \
          3 years ago"
     ));
+}
+
+fn text<'a>(answer: &'a Answer, id: &str) -> &'a betterusebot::core::answer::Post {
+    let article = answer.results.iter().find(|a| a.id == id).expect("result present");
+    let Content::Text(post) = &article.content else { panic!("text result expected") };
+    post
+}
+
+#[test]
+fn stickers_go_before_the_coin_dice_and_dart_texts() {
+    let coin = utilities::roll_sticker("rand coni head").expect("coin sticker");
+    assert_eq!((coin.id.as_str(), coin.set, coin.emoji.as_str()), ("rand coin head", RollSet::Coin, "🪙"));
+    let dice = utilities::roll_sticker("roll dice 1").expect("dice sticker");
+    assert_eq!((dice.id.as_str(), dice.set, dice.emoji.as_str()), ("rand dice 1", RollSet::Dice, "2\u{20e3}"));
+    let dart = utilities::roll_sticker("throw dart 5").expect("dart sticker");
+    assert_eq!((dart.id.as_str(), dart.set, dart.emoji.as_str()), ("rand dart 5", RollSet::Dart, "6\u{20e3}"));
+    for id in ["rand coin tail", "throw dart 6", "roll dice x", "clappy"] {
+        assert_eq!(utilities::roll_sticker(id), None, "{id}");
+    }
+}
+
+#[test]
+fn a_link_query_adds_the_link_expander() {
+    let answer = utilities::answer("https://t.me/durov", TAILS, &ASKER);
+    let ids = ids(&answer);
+    let at = ids.iter().position(|&id| id == "unshortlongurls").expect("link expander");
+    assert_eq!(ids[at - 1..=at + 1], ["morsecode", "unshortlongurls", "moshanampublicstuff"]);
+    let received = "<b>Received <a href=\"https://t.me/durov\">URL</a>, <i>Please Wait</i></b>";
+    for id in ["unshortlongurls", "moshanampublicstuff"] {
+        assert_eq!(text(&answer, id).html, received);
+        assert_eq!(text(&answer, id).preview, Preview::Url("https://t.me/durov".to_string()));
+    }
+    let plain = utilities::answer("sos", TAILS, &ASKER);
+    assert_eq!(text(&plain, "moshanampublicstuff").html, "<b>Received URL, <i>Please Wait</i></b>");
+    assert_eq!(text(&plain, "moshanampublicstuff").preview, Preview::Off);
+    assert_eq!(html(&plain, "currency"), "<b>Convert sos</b>");
+    for data in ["unshortlongurls", "moshanampublicstuff", "currency"] {
+        assert_eq!(utilities::press(data, None), Some(PressReply::default()));
+    }
+}
+
+#[test]
+fn urls_and_hosts() {
+    for url in ["https://t.me/durov", "HTTP://example.com/a?b=c"] {
+        assert!(utilities::is_url(url), "{url}");
+    }
+    for text in ["https://", "https:///x", "hello", "https://a b", "t.me/durov"] {
+        assert!(!utilities::is_url(text), "{text}");
+    }
+    for host in ["example.com", "t.me", "8.8.8.8", "[2606:4700::1111]"] {
+        assert!(utilities::public_host(host), "{host}");
+    }
+    for host in [
+        "localhost",
+        "api.localhost",
+        "printer.local",
+        "127.0.0.1",
+        "10.1.2.3",
+        "172.16.0.1",
+        "192.168.0.1",
+        "169.254.169.254",
+        "100.64.0.1",
+        "0.0.0.0",
+        "[::1]",
+        "[fd00::1]",
+        "[fe80::1]",
+        "[::ffff:7f00:1]",
+        "2130706433",
+        "",
+    ] {
+        assert!(!utilities::public_host(host), "{host}");
+    }
+}
+
+#[test]
+fn expanding_shows_where_a_link_leads_or_the_original_apology() {
+    let link = "https://bit.ly/x";
+    let post = utilities::expanded(link, Ok((200, "https://example.com/page".to_string())));
+    assert_eq!(post.html, "🔗 <b>Expanded</b> <a href=\"https://bit.ly/x\">link</a>\n\nhttps://example.com/page");
+    assert_eq!(post.preview, Preview::Url("https://example.com/page".to_string()));
+    let sorry =
+        "<b>Sorry, I couldn't expand that <a href=\"https://bit.ly/x\">link</a>. It might be broken or offline.</b>";
+    assert_eq!(utilities::expanded(link, Err(Failure::Network)).html, sorry);
+    assert_eq!(utilities::expanded(link, Ok((404, link.to_string()))).html, sorry);
+    let same = utilities::expanded("https://example.com", Ok((200, "https://example.com/".to_string())));
+    assert!(same.html.starts_with("🔗 <b>Not a short link</b>"));
+    assert_eq!(utilities::chosen("unshortlongurls", link, &ASKER, BOT, NOW), Some(Followup::Expand(link.to_string())));
+}
+
+#[test]
+fn conversions_read_amounts_and_codes_in_any_order() {
+    let conversion = |amount: &str, from: &str, to: &str| Conversion {
+        amount: amount.to_string(),
+        from: from.to_string(),
+        to: to.to_string(),
+    };
+    assert_eq!(utilities::conversion("100 usd to eur"), Some(conversion("100", "USD", "EUR")));
+    assert_eq!(utilities::conversion("usd eur"), Some(conversion("1", "USD", "EUR")));
+    assert_eq!(utilities::conversion("USD in EUR 1,000.5"), Some(conversion("1000.5", "USD", "EUR")));
+    assert_eq!(utilities::conversion("1 BTC = USD"), Some(conversion("1", "BTC", "USD")));
+    for bad in ["hello", "usd", "usd eur gbp", "100 usd 5 eur", "-5 usd eur", "100 dollars to euro"] {
+        assert_eq!(utilities::conversion(bad), None, "{bad}");
+    }
+    let request = utilities::rate_request(&conversion("1", "USD", "EUR"));
+    assert_eq!(request.url, "https://api.frankfurter.dev/v2/rate/USD/EUR");
+    assert_eq!(request.keep_secs, 600);
+    let Some(Followup::Edit(post)) = utilities::chosen("currency", "hello", &ASKER, BOT, NOW) else {
+        panic!("edit expected")
+    };
+    assert_eq!(post.html, "INvalid expreSSion <code>hello</code>");
+    let chosen = utilities::chosen("currency", "usd eur", &ASKER, BOT, NOW);
+    assert_eq!(chosen, Some(Followup::Currency(conversion("1", "USD", "EUR"))));
+}
+
+#[test]
+fn converted_rates_are_multiplied_and_unknown_codes_are_invalid() {
+    let body = r#"{"date":"2026-11-27","base":"USD","quote":"EUR","rate":0.9116}"#;
+    let ok = Response { status: 200, body: body.as_bytes().to_vec(), ..Response::default() };
+    let conversion = utilities::conversion("100 usd to eur").expect("conversion");
+    assert_eq!(
+        utilities::converted("100 usd to eur", &conversion, Ok(&ok)).html,
+        "💱 <b>100 USD</b> = <b>91.16 EUR</b>\n<i>1 USD = 0.9116 EUR, rate of 2026-11-27</i>\n\
+         <a href=\"https://frankfurter.dev\">Frankfurter</a>"
+    );
+    let tiny = Response { status: 200, body: br#"{"date":"d","rate":0.00001234}"#.to_vec(), ..Response::default() };
+    let one = utilities::conversion("jpy btc").expect("conversion");
+    assert!(utilities::converted("jpy btc", &one, Ok(&tiny)).html.contains("<b>0.00001234 BTC</b>"));
+    let unknown = Response { status: 422, ..Response::default() };
+    assert_eq!(
+        utilities::converted("usd abc", &conversion, Ok(&unknown)).html,
+        "INvalid expreSSion <code>usd abc</code>"
+    );
+    let slow = utilities::converted("usd eur", &conversion, Err(Failure::Timeout)).html;
+    assert_eq!(slow, "⚠️ Could not convert <code>usd eur</code>: the site is slow, try again.");
+}
+
+#[test]
+fn morse_audio_is_an_eight_bit_wav_named_like_the_original() {
+    let Some(Followup::Morse { caption, audio }) = utilities::chosen("morsecode", "sos", &ASKER, BOT, NOW) else {
+        panic!("morse expected")
+    };
+    assert_eq!(caption, utilities::morse_caption("sos", "... --- ..."));
+    assert_eq!(audio.code, "... --- ...");
+    assert_eq!(audio.file_name, "@betterusebot.wav");
+    assert_eq!(audio.title, "@betterusebot ... --- ...");
+    assert_eq!(audio.performer, "sos @betterusebot");
+    // s = 5 units, letter gap 3, o = 11, gap 3, s = 5: 27 units of 480 samples.
+    let wav = utilities::morse_wav(&audio.code);
+    assert_eq!(wav.len(), 44 + 27 * 480);
+    assert_eq!(&wav[..4], b"RIFF");
+    assert_eq!(&wav[8..16], b"WAVEfmt ");
+    assert_eq!(u32::from_le_bytes(wav[24..28].try_into().unwrap()), 8000);
+    assert_eq!(u16::from_le_bytes(wav[34..36].try_into().unwrap()), 8);
+    assert_eq!(u32::from_le_bytes(wav[40..44].try_into().unwrap()), 27 * 480);
+    assert_eq!(wav[44], 128);
+    assert_eq!(wav[44 + 100], 224);
+    assert!(wav[44 + 480..44 + 960].iter().all(|&sample| sample == 128));
+    assert_eq!(utilities::morse_seconds(&audio.code), 2);
+    assert_eq!(utilities::morse_seconds(""), 1);
+}
+
+#[test]
+fn public_channel_links_are_read_or_explained() {
+    let durov = PostLink { url: "https://t.me/durov/123".to_string(), channel: "durov".to_string(), id: 123 };
+    assert_eq!(utilities::post_link("https://t.me/durov/123"), Some(durov.clone()));
+    let telegram = utilities::post_link("telegram.me/s/Telegram/5?single").expect("link");
+    assert_eq!((telegram.channel.as_str(), telegram.id), ("Telegram", 5));
+    for bad in ["https://t.me/c/1234567/4", "https://t.me/durov", "https://example.com/durov/1", "t.me/durov/0"] {
+        assert_eq!(utilities::post_link(bad), None, "{bad}");
+    }
+    let chosen = utilities::chosen("moshanampublicstuff", "https://t.me/durov/123", &ASKER, BOT, NOW);
+    assert_eq!(chosen, Some(Followup::ChannelPost(durov.clone())));
+    let Some(Followup::Edit(usage)) = utilities::chosen("moshanampublicstuff", "hello", &ASKER, BOT, NOW) else {
+        panic!("edit expected")
+    };
+    assert!(usage.html.starts_with("<b>Send a public channel post link</b>"));
+    let refused = utilities::channel_post_failed(&durov, "CHANNEL_PRIVATE").html;
+    assert!(refused.contains("The channel is private") && refused.ends_with("<code>CHANNEL_PRIVATE</code>"));
 }

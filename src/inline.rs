@@ -1,22 +1,41 @@
 //! Inline mode: the category menu, the provider lists, and searches with the user's provider; plus what happens
 //! after a Utilities or generation result is sent and when a Utilities button is pressed.
 
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, LazyLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use vaegram::prelude::*;
-use vaegram::types::{ChosenInlineResult, InlineMessageId};
+use vaegram::raw::{base, functions, types};
+use vaegram::types::{
+    ChosenInlineResult, InlineMessageId, InlineQueryResult, InlineQueryResultCachedSticker, InlineQueryResultsButton,
+    Media, Sticker,
+};
 
-use crate::core::answer::Answer;
+use crate::core::answer::{Answer, Post, Preview, START_PARAM};
 use crate::core::catalog::{CategoryId, ProviderId};
 use crate::core::query::{self, Ask};
 use crate::core::settings::{self, DEFAULT};
-use crate::core::utilities::{self, Asker, Followup, Roll};
+use crate::core::utilities::{self, Asker, Followup, MorseAudio, PostLink, Roll, RollSet, RollSticker};
 use crate::core::{contacts, formatting, letmebot, spoiler};
-use crate::{State, generation, now, providers, spoilers, telegram};
+use crate::{State, generation, now, providers, spoilers, telegram, uploads};
 
 /// The prefix of generation result ids.
 const GEN_PREFIX: &str = "gen^";
+/// The Utilities provider.
+const UTILITIES: (CategoryId, ProviderId) = (4, 36);
+/// How long a currency rate or a link may take.
+const WEB_TIMEOUT: Duration = Duration::from_secs(8);
+/// How long loading the coin, dice and dart stickers may hold up an answer.
+const ROLLS_TIMEOUT: Duration = Duration::from_secs(4);
+/// How long loaded stickers are reused, and how soon a load that found none is tried again.
+const ROLLS_KEEP: Duration = Duration::from_secs(24 * 3600);
+const ROLLS_RETRY: Duration = Duration::from_secs(600);
+
+/// Loaded stickers with when they were loaded.
+type Loaded = Option<(Instant, Arc<Rolls>)>;
+
+/// The coin, dice and dart stickers, with when they were loaded.
+static ROLLS: LazyLock<tokio::sync::Mutex<Loaded>> = LazyLock::new(Default::default);
 
 /// Answers an inline query. A web search runs as its own task, which the same user's next query cancels; a
 /// cancelled search gets no answer, since the client has already moved on.
@@ -35,7 +54,12 @@ pub async fn query(state: Arc<State>, request: InlineQuery) -> Result<()> {
             (choice.category, choice.provider, text)
         }
     };
-    if let Some(answer) = offline(&state, category, provider, text, &request) {
+    if (category, provider) == UTILITIES {
+        state.searches.cancel(owner);
+        let answer = utilities::answer(text, roll(request.id), &asker(&request.from_user));
+        return with_stickers(&request, answer).await;
+    }
+    if let Some(answer) = offline(&state, category, provider, text) {
         return at_once(&state, &request, answer).await;
     }
     let search = {
@@ -57,16 +81,9 @@ async fn at_once(state: &State, request: &InlineQuery, answer: Answer) -> Result
 }
 
 /// The answer of a provider that needs no web request; `None` for web providers.
-fn offline(
-    state: &State,
-    category: CategoryId,
-    provider: ProviderId,
-    text: &str,
-    request: &InlineQuery,
-) -> Option<Answer> {
+fn offline(state: &State, category: CategoryId, provider: ProviderId, text: &str) -> Option<Answer> {
     let answer = match (category, provider) {
         (4, 4) => spoiler::answer(text),
-        (4, 36) => utilities::answer(text, roll(request.id), &asker(&request.from_user)),
         (4, 75) => contacts::answer(),
         (6, 81) => letmebot::answer(text),
         (7, 1) => generation::answer(state, text),
@@ -74,6 +91,105 @@ fn offline(
         _ => return None,
     };
     Some(answer)
+}
+
+/// Sends the Utilities answer with the coin, dice and dart stickers before their texts, as the original does; a
+/// sticker that could not be loaded is left out.
+async fn with_stickers(request: &InlineQuery, answer: Answer) -> Result<()> {
+    let rolls = if answer.results.is_empty() { Arc::default() } else { rolls(request.client()).await };
+    let mut results: Vec<InlineQueryResult> = Vec::with_capacity(answer.results.len() + 3);
+    for article in answer.results {
+        if let Some(pick) = utilities::roll_sticker(&article.id) {
+            if let Some(sticker) = rolls.find(&pick) {
+                results.push(InlineQueryResultCachedSticker::new(sticker).id(pick.id).into());
+            }
+        }
+        results.push(telegram::article(article));
+    }
+    let mut reply = request.answer(results).cache_time(0).personal();
+    if let Some(text) = answer.button {
+        reply = reply.button(InlineQueryResultsButton::start(text, START_PARAM));
+    }
+    reply.await
+}
+
+/// The coin sticker of [`utilities::COIN_SET`] and the faces of Telegram's 🎲 and 🎯 dice.
+#[derive(Default)]
+struct Rolls {
+    coin: Vec<Sticker>,
+    dice: Vec<Sticker>,
+    dart: Vec<Sticker>,
+}
+
+impl Rolls {
+    fn find(&self, pick: &RollSticker) -> Option<&Sticker> {
+        let stickers = match pick.set {
+            RollSet::Coin => &self.coin,
+            RollSet::Dice => &self.dice,
+            RollSet::Dart => &self.dart,
+        };
+        stickers.iter().find(|s| s.emoji.as_deref().is_some_and(|e| e.replace('\u{fe0f}', "") == pick.emoji))
+    }
+
+    fn is_empty(&self) -> bool {
+        self.coin.is_empty() && self.dice.is_empty() && self.dart.is_empty()
+    }
+}
+
+/// The stickers, loaded once a day; a load that found none is tried again after ten minutes.
+async fn rolls(client: &Client) -> Arc<Rolls> {
+    let mut slot = ROLLS.lock().await;
+    if let Some((loaded, rolls)) = slot.as_ref() {
+        let keep = if rolls.is_empty() { ROLLS_RETRY } else { ROLLS_KEEP };
+        if loaded.elapsed() < keep {
+            return Arc::clone(rolls);
+        }
+    }
+    let load = async {
+        let (coin, dice, dart) = tokio::join!(coin(client), dice_set(client, "🎲"), dice_set(client, "🎯"));
+        Rolls { coin, dice, dart }
+    };
+    let rolls = Arc::new(tokio::time::timeout(ROLLS_TIMEOUT, load).await.unwrap_or_default());
+    *slot = Some((Instant::now(), Arc::clone(&rolls)));
+    rolls
+}
+
+async fn coin(client: &Client) -> Vec<Sticker> {
+    match client.get_sticker_set(utilities::COIN_SET).await {
+        Ok(set) => set.stickers.into_iter().filter(|s| s.emoji.as_deref() == Some("🪙")).collect(),
+        Err(e) => {
+            eprintln!("coin sticker: {e}");
+            Vec::new()
+        }
+    }
+}
+
+/// The stickers of Telegram's set for the dice `emoji`: its name comes from `messages.getStickerSet` with
+/// `inputStickerSetDice`, which vaegram has no method for, then the set loads by name.
+async fn dice_set(client: &Client, emoji: &str) -> Vec<Sticker> {
+    let dice = types::InputStickerSetDice { emoticon: emoji.to_owned() };
+    let request = functions::messages::GetStickerSet {
+        stickerset: base::InputStickerSet::InputStickerSetDice(Box::new(dice)),
+        hash: 0,
+    };
+    let name = match client.invoke(&request).await {
+        Ok(base::messages::StickerSet::StickerSet(set)) => {
+            let base::StickerSet::StickerSet(raw) = &set.set;
+            raw.short_name.clone()
+        }
+        Ok(_) => return Vec::new(),
+        Err(e) => {
+            eprintln!("{emoji} stickers: {e}");
+            return Vec::new();
+        }
+    };
+    match client.get_sticker_set(&name).await {
+        Ok(set) => set.stickers,
+        Err(e) => {
+            eprintln!("{emoji} stickers: {e}");
+            Vec::new()
+        }
+    }
 }
 
 fn asker(user: &User) -> Asker<'_> {
@@ -115,31 +231,122 @@ pub async fn chosen(state: Arc<State>, result: ChosenInlineResult) -> Result<()>
         return spoilers::posted(&state, &result, id).await;
     }
     let text = query::text(&result.query);
-    let Some(followup) = utilities::chosen(&result.result_id, text, &asker(&result.from_user), now()) else {
+    let asker = asker(&result.from_user);
+    let Some(followup) = utilities::chosen(&result.result_id, text, &asker, &state.username, now()) else {
         return Ok(());
     };
-    follow_up(result.client(), id, followup).await
+    follow_up(&state, result.client(), id, result.from_user.id, text, followup).await
 }
 
-async fn follow_up(client: &Client, id: InlineMessageId, followup: Followup) -> Result<()> {
-    match followup {
-        Followup::Edit(post) => telegram::edit_inline(client, id, &post, None).await,
+async fn follow_up(
+    state: &State,
+    client: &Client,
+    id: InlineMessageId,
+    user: i64,
+    text: &str,
+    followup: Followup,
+) -> Result<()> {
+    let post = match followup {
+        Followup::Edit(post) => post,
         Followup::Keyboard(rows) => {
-            telegram::unchanged(client.edit_inline_reply_markup(id, Some(telegram::keyboard(&rows))).await)
+            return telegram::unchanged(client.edit_inline_reply_markup(id, Some(telegram::keyboard(&rows))).await);
         }
-        Followup::StickerSet { name, owner } => {
-            let post = match client.get_sticker_set(&name).await {
-                Ok(set) if owner => utilities::sticker_set_owner(&name, set.id),
-                Ok(set) => {
-                    let emojis: Vec<String> = set.stickers.into_iter().filter_map(|s| s.emoji).collect();
-                    utilities::sticker_set_emoji(&name, &set.title, &emojis)
-                }
-                Err(e) if e.is("STICKERSET_INVALID") => utilities::sticker_set_missing(&name),
-                Err(e) => return Err(e),
-            };
-            telegram::edit_inline(client, id, &post, None).await
+        Followup::StickerSet { name, owner } => match client.get_sticker_set(&name).await {
+            Ok(set) if owner => utilities::sticker_set_owner(&name, set.id),
+            Ok(set) => {
+                let emojis: Vec<String> = set.stickers.into_iter().filter_map(|s| s.emoji).collect();
+                utilities::sticker_set_emoji(&name, &set.title, &emojis)
+            }
+            Err(e) if e.is("STICKERSET_INVALID") => utilities::sticker_set_missing(&name),
+            Err(e) => return Err(e),
+        },
+        Followup::Morse { caption, audio } => {
+            if morse_audio(state, client, &id, user, &caption, &audio).await {
+                return Ok(());
+            }
+            caption
+        }
+        Followup::Currency(conversion) => {
+            let response = state.fetch.send(&utilities::rate_request(&conversion), WEB_TIMEOUT).await;
+            utilities::converted(text, &conversion, response.as_ref().map_err(|failure| *failure))
+        }
+        Followup::Expand(link) => utilities::expanded(&link, state.fetch.final_url(&link, WEB_TIMEOUT).await),
+        Followup::ChannelPost(link) => match channel_post(client, &id, &link).await {
+            Some(post) => post,
+            None => return Ok(()),
+        },
+    };
+    telegram::edit_inline(client, id, &post, None).await
+}
+
+/// Shows the Morse code as audio, stored through `user`'s chat or the storage channel; `false` when the code is
+/// empty or Telegram refused, and the caption alone should be shown.
+async fn morse_audio(
+    state: &State,
+    client: &Client,
+    id: &InlineMessageId,
+    user: i64,
+    caption: &Post,
+    audio: &MorseAudio,
+) -> bool {
+    if audio.code.is_empty() {
+        return false;
+    }
+    let wav = utilities::morse_wav(&audio.code);
+    let seconds = utilities::morse_seconds(&audio.code);
+    let kind = uploads::Kind::Audio { title: &audio.title, performer: &audio.performer, seconds };
+    let Some(stored) = uploads::upload(state, client, user, &wav, &audio.file_name, kind).await else {
+        return false;
+    };
+    match uploads::show(client, id.clone(), &stored, caption).await {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("morse audio: {e}");
+            false
         }
     }
+}
+
+/// Copies the public channel post into the message. `None` once it is shown, else the text that says why not.
+async fn channel_post(client: &Client, id: &InlineMessageId, link: &PostLink) -> Option<Post> {
+    let message = match client.get_messages(link.channel.as_str(), &[link.id]).await {
+        Ok(mut found) => found.pop().flatten(),
+        Err(e) => return Some(utilities::channel_post_failed(link, &error_name(&e))),
+    };
+    let Some(message) = message else {
+        return Some(utilities::channel_post_missing(link));
+    };
+    match copy(client, id.clone(), &message).await {
+        Ok(true) => None,
+        Ok(false) => Some(utilities::channel_post_missing(link)),
+        Err(e) => Some(utilities::channel_post_failed(link, &error_name(&e))),
+    }
+}
+
+/// Turns the message into a copy of `message`; `Ok(false)` when it holds nothing an inline message can show.
+async fn copy(client: &Client, id: InlineMessageId, message: &Message) -> Result<bool> {
+    let html = message.html_text();
+    let media = match &message.media {
+        Some(Media::Photo(photo)) => InputMedia::photo(photo),
+        Some(Media::Video(video)) => InputMedia::video(video),
+        Some(Media::Animation(animation)) => InputMedia::animation(animation),
+        Some(Media::Audio(audio)) => InputMedia::audio(audio),
+        Some(Media::Voice(voice)) => InputMedia::voice(voice),
+        Some(Media::Document(document)) => InputMedia::document(document),
+        Some(_) => return Ok(false),
+        None if html.trim().is_empty() => return Ok(false),
+        None => {
+            telegram::edit_inline(client, id, &Post::new(html).preview(Preview::Auto), None).await?;
+            return Ok(true);
+        }
+    };
+    telegram::unchanged(client.edit_inline_media(id, media.caption(html.as_str()).html()).await)?;
+    Ok(true)
+}
+
+/// Telegram's name for the error, such as `CHANNEL_PRIVATE`, or the error itself when it is not Telegram's.
+fn error_name(e: &Error) -> String {
+    e.rpc().map_or_else(|| e.to_string(), |rpc| rpc.name.clone())
 }
 
 /// A Utilities button. `Ok(false)` when the press is not one.
