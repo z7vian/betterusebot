@@ -20,7 +20,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     std::fs::create_dir_all("data")?;
     let store = Store::open("data/betterusebot.db")?;
-    let app = Client::builder("betterusebot", api_id, api_hash).bot_token(token).workdir("data").start().await?;
+    let mut builder = Client::builder("betterusebot", api_id, api_hash).bot_token(token).workdir("data");
+    if config.key("BOT_IPV6").is_some_and(|value| matches!(value.trim(), "1" | "true" | "yes")) {
+        builder = builder.ipv6();
+    }
+    let app = builder.start().await?;
     let username = app.get_me().await?.username.ok_or("the bot account has no username")?;
     app.set_bot_commands([
         BotCommand::new("start", "Check if bot is online"),

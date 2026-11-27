@@ -73,6 +73,7 @@ The bot answers messages in private chats only. Messages it posts through inline
    | key | unlocks |
    |---|---|
    | `BOT_REGION` | the two-letter store region (`in` when empty) for App Store, Google Play, Audible, Kobo, SONY LIV and Google Images results |
+   | `BOT_IPV6` | `1` to reach Telegram over IPv6, for a host without IPv4 |
    | `GOOGLE_API_KEY` | Google Site Search: a Google Cloud API key with the Knowledge Graph Search API enabled |
    | `SERPAPI_KEY` | Google Images, through [SerpApi](https://serpapi.com) |
    | `VIMEO_TOKEN` | Vimeo: an access token of a [Vimeo app](https://developer.vimeo.com/apps) |
