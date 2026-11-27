@@ -1,0 +1,374 @@
+[
+ {
+  "file": "category-bots.jpg",
+  "source_url": "https://dfh9xi83wnhyv9.archive.is/U6YUB/087f0a6d75215f2c6c8fc5357168f6dca4998e17.jpg",
+  "used_by": [
+   "settings menu SM 0"
+  ]
+ },
+ {
+  "file": "category-comics.jpg",
+  "source_url": "https://te.legra.ph/file/8e77fb60abe23f12bfe2d.jpg",
+  "used_by": [
+   "settings menu SM 1"
+  ]
+ },
+ {
+  "file": "category-videos.jpg",
+  "source_url": "https://telegra.ph/file/ad42e1ce8ae4ce2591afa.jpg",
+  "used_by": [
+   "settings menu SM 2"
+  ]
+ },
+ {
+  "file": "category-books.jpg",
+  "source_url": "https://telegra.ph/file/fb44325516b31d331450c.jpg",
+  "used_by": [
+   "settings menu SM 3"
+  ]
+ },
+ {
+  "file": "category-telegram.jpg",
+  "source_url": "https://telegra.ph/file/fbbbf81f7901a22e31357.jpg",
+  "used_by": [
+   "settings menu SM 4",
+   "settings menu SM 9"
+  ]
+ },
+ {
+  "file": "category-memes.jpg",
+  "source_url": "https://telegra.ph/file/e6710d5a0fde4ed39e76a.jpg",
+  "used_by": [
+   "settings menu SM 5"
+  ]
+ },
+ {
+  "file": "category-search.jpg",
+  "source_url": "https://te.legra.ph/file/8b7e3ae4feeebc813736f.jpg",
+  "used_by": [
+   "settings menu SM 6"
+  ]
+ },
+ {
+  "file": "category-ai.jpg",
+  "source_url": "https://d4a634vka8inw6.archive.is/LSNOe/739b91cdb136de17ee683f61c53f95fc07194e34.jpg",
+  "used_by": [
+   "settings menu SM 7"
+  ]
+ },
+ {
+  "file": "category-transliteration.jpg",
+  "source_url": "https://telegra.ph/file/067eab409c7b01fd72222.jpg",
+  "used_by": [
+   "settings menu SM 8"
+  ]
+ },
+ {
+  "file": "category-dev.png",
+  "source_url": "https://d9qy3hr9c4k3yb.archive.is/zabi1/558b51c1eef7b03eaef82a98858edbccf06babb8.png",
+  "used_by": [
+   "settings menu SM 10"
+  ]
+ },
+ {
+  "file": "category-gifs.jpg",
+  "source_url": "https://te.legra.ph/file/bfc7131f4f529eec6ba9d.jpg",
+  "used_by": [
+   "settings menu SM 11"
+  ]
+ },
+ {
+  "file": "category-groups.jpg",
+  "source_url": "https://d0xnpzc2rgkpyh.archive.is/t8gqc/d6061e013751c981a2a0ba35b2a4b4115aa67d35.jpg",
+  "used_by": [
+   "settings menu SM 13"
+  ]
+ },
+ {
+  "file": "provider-xkcd.png",
+  "source_url": "https://telegra.ph/file/65a9414ad9a5e5ab13843.png",
+  "used_by": [
+   "settings menu SJ 1 23"
+  ]
+ },
+ {
+  "file": "provider-netflix.jpg",
+  "source_url": "https://telegra.ph/file/ea5b78c7adf6dd2c4fc4d.jpg",
+  "used_by": [
+   "settings menu SJ 2 7"
+  ]
+ },
+ {
+  "file": "provider-playmovies.png",
+  "source_url": "https://telegra.ph/file/ed9391c93da664c91826f.png",
+  "used_by": [
+   "settings menu SJ 2 29"
+  ]
+ },
+ {
+  "file": "provider-vimeo.jpg",
+  "source_url": "https://telegra.ph/file/56961ab9c02ad26e7a377.jpg",
+  "used_by": [
+   "settings menu SJ 2 56"
+  ]
+ },
+ {
+  "file": "provider-dailymotion.jpg",
+  "source_url": "https://telegra.ph/file/d01a00b1ea1e09e5058b1.jpg",
+  "used_by": [
+   "settings menu SJ 2 62"
+  ]
+ },
+ {
+  "file": "provider-bookmyshow.jpg",
+  "source_url": "https://te.legra.ph/file/3ef5bea0a68ce75720172.jpg",
+  "used_by": [
+   "settings menu SJ 2 74"
+  ]
+ },
+ {
+  "file": "spoiler.jpg",
+  "source_url": "https://daixkv1jaz3d05.archive.is/yTDM6/254ac640e204e5e79c98f5e21401907881327631.jpg",
+  "used_by": [
+   "settings menu SJ 4 4",
+   "spoiler spoilme^<text>"
+  ]
+ },
+ {
+  "file": "lmgtfy.jpg",
+  "source_url": "https://graph.org/file/2e940d1aafcbfd2418c87.jpg",
+  "used_by": [
+   "settings menu SJ 4 36",
+   "let me bot letme_lmgtfy"
+  ]
+ },
+ {
+  "file": "dice.jpg",
+  "source_url": "https://evoplay.games/wp-content/uploads/2021/03/RollTheDice_270x270.jpg",
+  "used_by": [
+   "utilities roll dice 0-5"
+  ]
+ },
+ {
+  "file": "dart.jpg",
+  "source_url": "https://i.pinimg.com/736x/62/0a/61/620a61b030e4d952fa28fc87f6ead720.jpg",
+  "used_by": [
+   "utilities throw dart 0-5"
+  ]
+ },
+ {
+  "file": "sticker-set.jpg",
+  "source_url": "https://te.legra.ph/file/ba0968295a2d4957aa227.jpg",
+  "used_by": [
+   "utilities mtusb_sticker_set_short_name",
+   "utilities mtusb_sticker_set_239556789_heck"
+  ]
+ },
+ {
+  "file": "morse.jpg",
+  "source_url": "https://d5pl4irb0kj2xf.archive.is/LdhMq/97236b98e53835451e157d30582471d9b8a00352.jpg",
+  "used_by": [
+   "utilities morsecode"
+  ]
+ },
+ {
+  "file": "public-stuff.jpg",
+  "source_url": "https://te.legra.ph/file/94f50e88b94dbaf7d4ace.jpg",
+  "used_by": [
+   "utilities moshanampublicstuff"
+  ]
+ },
+ {
+  "file": "creation-date.jpg",
+  "source_url": "https://profile.teligram.workers.dev/getidsbot/photo",
+  "used_by": [
+   "utilities info_complete_TG"
+  ]
+ },
+ {
+  "file": "file-id.jpg",
+  "source_url": "https://pixedge.vercel.app/i/s6o7s221.jpg",
+  "used_by": [
+   "utilities dcdunkan FILE_ID"
+  ]
+ },
+ {
+  "file": "file-unique-id.jpg",
+  "source_url": "https://pixedge.vercel.app/i/z0p00zzj.jpg",
+  "used_by": [
+   "utilities dcdunkan FILE_UNIQUE_ID"
+  ]
+ },
+ {
+  "file": "google.jpg",
+  "source_url": "https://graph.org/file/731c39b09a102cb792a22.jpg",
+  "used_by": [
+   "let me bot letme_google"
+  ]
+ },
+ {
+  "file": "duckduckgo.jpg",
+  "source_url": "https://graph.org/file/a21cc5a929ee96e0d9879.jpg",
+  "used_by": [
+   "let me bot letme_ddg"
+  ]
+ },
+ {
+  "file": "bing.jpg",
+  "source_url": "https://graph.org/file/2c96808e319467cab6c5b.jpg",
+  "used_by": [
+   "let me bot letme_bing",
+   "let me bot letme_bing-images"
+  ]
+ },
+ {
+  "file": "wikipedia.jpg",
+  "source_url": "https://te.legra.ph/file/6a2b9910376dd719590c4.jpg",
+  "used_by": [
+   "let me bot letme_wiki"
+  ]
+ },
+ {
+  "file": "urban-dictionary.jpg",
+  "source_url": "https://telegra.ph/file/66a90ed9b5938cae891ef.jpg",
+  "used_by": [
+   "let me bot letme_urbandictionary"
+  ]
+ },
+ {
+  "file": "ai-text.png",
+  "source_url": "https://d1f4r7mx86hhf4.archive.is/SZLG7/4b71f1787cd82e4e51d7c026eee88259d66f7411.png",
+  "used_by": [
+   "generation ai^51",
+   "generation ai^52"
+  ]
+ },
+ {
+  "file": "ai-image.png",
+  "source_url": "https://i.postimg.cc/WbJrMSHS/ai-technology.png",
+  "used_by": [
+   "generation ai^00",
+   "generation ai^01",
+   "generation ai^03"
+  ]
+ },
+ {
+  "file": "ai-image-dreamshaper.jpg",
+  "source_url": "https://i.postimg.cc/xC7dTRCJ/th-2166308914.jpg",
+  "used_by": [
+   "generation ai^02"
+  ]
+ },
+ {
+  "file": "markdown.png",
+  "source_url": "https://assets.streamlinehq.com/image/private/w_300,h_300,ar_1/f_auto/v1/icons/vector-icons-6/markdown-v6pve0speyenc3lxge9nrl.png/markdown-rd1aef78ggj1pk19gipisr.png?_a=DATAg1AAZAA0",
+  "used_by": [
+   "formatting fmt_MDv2_render",
+   "formatting fmt_rt_markdown_render"
+  ]
+ },
+ {
+  "file": "html.jpg",
+  "source_url": "https://img.freepik.com/free-psd/3d-rendered-html-file-icon_84443-57041.jpg",
+  "used_by": [
+   "formatting fmt_HTML_render",
+   "formatting fmt_rt_HTML_render"
+  ]
+ },
+ {
+  "file": "preview-help.jpg",
+  "source_url": "https://telegra.ph/file/e69c57304529db1674a7c.jpg",
+  "used_by": [
+   "/help link preview"
+  ]
+ },
+ {
+  "file": "preview-settings.jpg",
+  "source_url": "https://telegra.ph/file/37cff1d8317b0d5f51a65.jpg",
+  "used_by": [
+   "/settings link preview"
+  ]
+ },
+ {
+  "file": "colour-red.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/255/108/92/ld/224/69/58",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot (red, same URL scheme)"
+  ]
+ },
+ {
+  "file": "colour-orange.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/250/163/87/ld/219/134/59",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot"
+  ]
+ },
+ {
+  "file": "colour-violet.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/177/140/247/ld/142/107/216",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot (violet, same URL scheme)"
+  ]
+ },
+ {
+  "file": "colour-green.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/127/210/92/ld/91/179/59",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot (green, same URL scheme)"
+  ]
+ },
+ {
+  "file": "colour-cyan.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/92/207/224/ld/58/169/189",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot (cyan, same URL scheme)"
+  ]
+ },
+ {
+  "file": "colour-blue.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/102/169/242/ld/69/136/212",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot (blue, same URL scheme)"
+  ]
+ },
+ {
+  "file": "colour-pink.png",
+  "source_url": "https://tg.usetgbot.workers.dev/sh/mendel/dummy/100/100/246/127/166/ld/214/92/133",
+  "used_by": [
+   "utilities whatsmycolorbot mendelmaleh tg_colorbot (pink, same URL scheme)"
+  ]
+ },
+ {
+  "file": null,
+  "source_url": "https://vivipins.com/backend/uploads/template_b/photos/271/Customize-Your-Flipping-Experience-1717659241.jpg",
+  "used_by": [
+   "utilities rand coin tail",
+   "utilities rand coni head"
+  ],
+  "error": "not downloadable"
+ },
+ {
+  "file": null,
+  "source_url": "https://d4g0iy0gk6bkna.archive.is/hkhwz/9878d2eabda3914490d2b33c6390baa8adb95dbb.png",
+  "used_by": [
+   "utilities unshortlongurls"
+  ],
+  "error": "not downloadable"
+ },
+ {
+  "file": null,
+  "source_url": "https://d2c5c04lcka8h5.archive.is/vUpy1/dc9d3c195603db506a8d8209d6847b1a62225cb3.jpg",
+  "used_by": [
+   "let me bot letme_Wikihow"
+  ],
+  "error": "not downloadable"
+ },
+ {
+  "file": null,
+  "source_url": "https://d3kag8pv7r9367.archive.is/rwhWQ/c7e25a3adafab84a565881b627a9b67f0ed60ecd.png",
+  "used_by": [
+   "formatting fmt_MD_render"
+  ],
+  "error": "not downloadable"
+ }
+]
