@@ -9,6 +9,9 @@
 *.session-journal
 *.rec
 
+# Bot data (SQLite database and login)
+/data/
+
 # OS and editor
 .DS_Store
 Thumbs.db

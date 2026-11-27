@@ -4,6 +4,7 @@
 pub enum Style {
     Plain,
     Primary,
+    Success,
     Danger,
 }
 
@@ -37,6 +38,12 @@ impl Button {
     pub fn switch_inline(text: impl Into<String>, here: bool) -> Button {
         let style = if here { Style::Danger } else { Style::Plain };
         Button { text: text.into(), style, action: Action::SwitchInline { query: String::new(), here } }
+    }
+
+    #[must_use]
+    pub fn styled(mut self, style: Style) -> Button {
+        self.style = style;
+        self
     }
 }
 

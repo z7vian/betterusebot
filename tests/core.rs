@@ -1,10 +1,16 @@
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use betterusebot::core::callback::Press;
 use betterusebot::core::catalog::{CATEGORIES, PROVIDERS};
-use betterusebot::core::query::{Ask, parse};
-use betterusebot::core::screen::Action;
-use betterusebot::core::settings::{Choice, menu};
+use betterusebot::core::query::{self, Ask, parse};
+use betterusebot::core::screen::{Action, Style};
+use betterusebot::core::settings::{Choice, categories_answer, menu, providers_answer};
+use betterusebot::core::spoiler::{self, Tap};
+use betterusebot::core::utilities::InlineId;
+use betterusebot::{State, register, telegram};
+use vaegram::Client;
+use vaegram::types::InlineMessageId;
 
 const OWNER: i64 = 5_000_000_001;
 
@@ -90,7 +96,9 @@ fn provider_list_marks_the_chosen_provider_and_goes_back() {
         ]
     );
     assert_eq!(screen.rows[3][0].action, Action::Callback(format!("jms:0:{OWNER}")));
-    assert!(screen.text.contains("\nUtilities: "));
+    assert!(screen.text.contains("\n<b><u>Utilities</u></b>: <i>"));
+    assert!(screen.rows[0].iter().all(|b| b.style == Style::Success));
+    assert_eq!(screen.rows[3][0].style, Style::Plain);
 }
 
 #[test]
@@ -108,4 +116,82 @@ fn callback_data_fits_telegrams_64_bytes() {
             }
         }
     }
+}
+
+#[test]
+fn provider_names_are_escaped_in_the_menu_text() {
+    let screen = menu(None, Some(2), OWNER);
+    assert!(screen.text.contains("Google Play Movies &amp; TV"));
+}
+
+#[test]
+fn the_empty_query_lists_categories_and_marks_the_chosen_one() {
+    let answer = categories_answer(Some(Choice { category: 4, provider: 36 }), OWNER);
+    let titles: Vec<_> = answer.results.iter().map(|r| (r.id.as_str(), r.title.as_str())).collect();
+    assert_eq!(titles.len(), CATEGORIES.len());
+    assert_eq!(titles[0], ("SM 1 ", " Comics"));
+    assert_eq!(titles[3], ("SM 4 ", "👉  Telegram"));
+    assert_eq!(answer.results[3].description.as_deref(), Some("Type 4 <your query> (do not click here)"));
+    assert_eq!(answer.button.as_deref(), Some("enter 'something' to Get Started"));
+}
+
+#[test]
+fn a_category_number_lists_its_providers_and_marks_the_chosen_one() {
+    let answer = providers_answer(Some(Choice { category: 4, provider: 36 }), 4, OWNER);
+    let titles: Vec<_> = answer.results.iter().map(|r| (r.id.as_str(), r.title.as_str())).collect();
+    assert_eq!(titles[0], ("SJ 4 4 ", "👉  Telegram  No SPOILERs Bot"));
+    assert_eq!(titles[3], ("SJ 4 36 ", "👉  Telegram ✅  Utilities"));
+    assert_eq!(answer.results[3].description.as_deref(), Some("Type 4 36 <your query> (do not click here)"));
+    assert_eq!(answer.button.as_deref(), Some("Telegram:  Enter Query"));
+
+    let other = providers_answer(None, 2, OWNER);
+    assert_eq!(other.results[0].title, " Videos  NetFlix");
+}
+
+#[test]
+fn providers_get_the_query_without_the_numbers_that_pick_them() {
+    assert_eq!(query::text("4 4 Hold that door!"), "Hold that door!");
+    assert_eq!(query::text("  hello world "), "hello world");
+    assert_eq!(query::text("4"), "");
+}
+
+#[test]
+fn spoiler_placeholders_carry_the_first_ten_characters() {
+    let answer = spoiler::answer("secret text that is long");
+    assert_eq!(answer.results.len(), 1);
+    assert_eq!(answer.results[0].id, "spoilme^secret tex");
+    assert!(spoiler::answer("").results.is_empty());
+}
+
+#[test]
+fn spoiler_buttons_and_links_round_trip() {
+    assert_eq!(spoiler::tap("spoilme^289"), Some(Tap::Reveal(289)));
+    assert_eq!(spoiler::tap("spoilme^wait"), Some(Tap::Pending));
+    assert_eq!(spoiler::tap("spoilme^hello"), None);
+    let placeholder = &spoiler::answer("12345").results[0];
+    assert_eq!(placeholder.id, "spoilme^12345");
+    let Action::Callback(data) = &placeholder.rows[0][0].action else { panic!("callback expected") };
+    assert_eq!(spoiler::tap(data), Some(Tap::Pending));
+    assert_eq!(spoiler::tap("jms:0:1"), None);
+    assert_eq!(spoiler::reveal_url("examplebot", 289), "https://t.me/examplebot?start=spoilme_289");
+    assert_eq!(spoiler::start_id("spoilme_289"), Some(289));
+    assert_eq!(spoiler::start_id("spoilme_x"), None);
+    assert_eq!(spoiler::start_id("inline"), None);
+}
+
+#[test]
+fn inline_message_ids_decode_to_their_parts() {
+    let id: InlineMessageId = "AgAAABXNWwcAAAAAKgAAAE-XIcX_____".parse().unwrap();
+    let parts = telegram::inline_id(&id).unwrap();
+    assert_eq!(parts, InlineId::Long { dc_id: 2, owner_id: 123_456_789, id: 42, access_hash: -987_654_321 });
+    assert_eq!(parts.words(), [2, 123_456_789, 0, 42, -987_654_321]);
+    let short = telegram::decode_inline_id("BAAAAPv_________BwAAAAAAAAA").unwrap();
+    assert_eq!(short, InlineId::Short { dc_id: 4, id: -5, access_hash: 7 });
+    assert_eq!(short.words(), [4, -5, -1, 7, 0]);
+    assert!(telegram::decode_inline_id("not base64!").is_none());
+}
+
+#[test]
+fn handlers_register_without_a_connection() {
+    let _ = register as fn(&Client, Arc<State>);
 }

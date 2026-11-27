@@ -9,6 +9,9 @@ repository = "https://github.com/z7vian/betterusebot"
 publish = false
 
 [dependencies]
+rusqlite = { version = "0.40", features = ["bundled"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+vaegram = "0.3.0"
 
 [profile.dev]
 debug = "line-tables-only"

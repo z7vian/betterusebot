@@ -33,6 +33,14 @@ pub fn parse(query: &str) -> Ask<'_> {
     }
 }
 
+/// The search words of a query: what a provider gets, without the numbers that pick it.
+pub fn text(query: &str) -> &str {
+    match parse(query) {
+        Ask::Named { text, .. } | Ask::Default(text) => text,
+        Ask::Categories | Ask::Providers(_) => "",
+    }
+}
+
 fn split_word(s: &str) -> (&str, &str) {
     match s.split_once(char::is_whitespace) {
         Some((word, rest)) => (word, rest.trim_start()),
