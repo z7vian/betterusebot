@@ -1,0 +1,27 @@
+[package]
+name = "betterusebot"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A Telegram toolbox bot written in Rust on vaegram."
+license = "Apache-2.0"
+repository = "https://github.com/z7vian/betterusebot"
+publish = false
+
+[dependencies]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
