@@ -1,5 +1,5 @@
 //! Inline mode: the category menu, the provider lists, and searches with the user's provider; plus what happens
-//! after a Utilities result is sent and when its buttons are pressed.
+//! after a Utilities or generation result is sent and when a Utilities button is pressed.
 
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -13,32 +13,67 @@ use crate::core::query::{self, Ask};
 use crate::core::settings::{self, DEFAULT};
 use crate::core::utilities::{self, Asker, Followup, Roll};
 use crate::core::{contacts, formatting, letmebot, spoiler};
-use crate::{State, now, spoilers, telegram};
+use crate::{State, generation, now, providers, spoilers, telegram};
 
+/// The prefix of generation result ids.
+const GEN_PREFIX: &str = "gen^";
+
+/// Answers an inline query. A web search runs as its own task, which the same user's next query cancels; a
+/// cancelled search gets no answer, since the client has already moved on.
 pub async fn query(state: Arc<State>, request: InlineQuery) -> Result<()> {
     let owner = request.from_user.id;
     let choice = state.store.choice(owner).map_err(Error::other)?;
-    let answer = match query::parse(&request.query) {
-        Ask::Categories => settings::categories_answer(choice, owner),
-        Ask::Providers(category) => settings::providers_answer(choice, category, owner),
-        Ask::Named { category, provider, text } => search(category, provider, text, &request),
+    let (category, provider, text) = match query::parse(&request.query) {
+        Ask::Categories => return at_once(&state, &request, settings::categories_answer(choice, owner)).await,
+        Ask::Providers(category) => {
+            let answer = settings::providers_answer(choice, category, owner);
+            return at_once(&state, &request, answer).await;
+        }
+        Ask::Named { category, provider, text } => (category, provider, text),
         Ask::Default(text) => {
             let choice = choice.unwrap_or(DEFAULT);
-            search(choice.category, choice.provider, text, &request)
+            (choice.category, choice.provider, text)
         }
     };
-    telegram::answer_inline(&request, answer).await
+    if let Some(answer) = offline(&state, category, provider, text, &request) {
+        return at_once(&state, &request, answer).await;
+    }
+    let search = {
+        let state = Arc::clone(&state);
+        let text = text.to_owned();
+        let offset = request.offset.clone();
+        async move { providers::search(&state, category, provider, &text, &offset).await }
+    };
+    match state.searches.latest(owner, search).await {
+        Some(answer) => telegram::answer_inline(&request, answer).await,
+        None => Ok(()),
+    }
 }
 
-fn search(category: CategoryId, provider: ProviderId, text: &str, request: &InlineQuery) -> Answer {
-    match (category, provider) {
+/// Sends an answer that needed no request, cancelling the user's older search.
+async fn at_once(state: &State, request: &InlineQuery, answer: Answer) -> Result<()> {
+    state.searches.cancel(request.from_user.id);
+    telegram::answer_inline(request, answer).await
+}
+
+/// The answer of a provider that needs no web request; `None` for web providers.
+fn offline(
+    state: &State,
+    category: CategoryId,
+    provider: ProviderId,
+    text: &str,
+    request: &InlineQuery,
+) -> Option<Answer> {
+    let answer = match (category, provider) {
         (4, 4) => spoiler::answer(text),
         (4, 36) => utilities::answer(text, roll(request.id), &asker(&request.from_user)),
         (4, 75) => contacts::answer(),
         (6, 81) => letmebot::answer(text),
+        (7, 1) => generation::answer(state, text),
         (9, 1..=5) => formatting::answer(provider, text),
-        _ => settings::unavailable(category, provider),
-    }
+        _ => return None,
+    };
+    Some(answer)
 }
 
 fn asker(user: &User) -> Asker<'_> {
@@ -68,8 +103,11 @@ fn next(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// A result was sent: spoilers store their text, Utilities tools finish their post.
+/// A result was sent: generation answers, spoilers store their text, Utilities tools finish their post.
 pub async fn chosen(state: Arc<State>, result: ChosenInlineResult) -> Result<()> {
+    if result.result_id.starts_with(GEN_PREFIX) {
+        return generation::chosen(&state, result.client(), &result).await;
+    }
     let Some(id) = result.inline_message_id.clone() else {
         return Ok(());
     };

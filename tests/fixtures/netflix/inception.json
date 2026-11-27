@@ -1,0 +1,8 @@
+{"head":{"vars":["item","itemLabel","itemDescription","netflix","imdb","year"]},
+ "results":{"bindings":[{
+  "item":{"type":"uri","value":"http://www.wikidata.org/entity/Q25188"},
+  "itemLabel":{"xml:lang":"en","type":"literal","value":"Inception"},
+  "itemDescription":{"xml:lang":"en","type":"literal","value":"2010 film directed by Christopher Nolan & <more>"},
+  "netflix":{"type":"literal","value":"70131314"},
+  "imdb":{"type":"literal","value":"tt1375666"},
+  "year":{"datatype":"http://www.w3.org/2001/XMLSchema#integer","type":"literal","value":"2010"}}]}}

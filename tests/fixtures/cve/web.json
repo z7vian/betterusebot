@@ -1,0 +1,26 @@
+{
+ "searchMetadata": {"searchStatus": "ok", "version": "2025-08-26", "notes": ["general search text string"], "errors": [], "queryTime_ms": 48},
+ "resultsTotal": 3107,
+ "data": [
+  {"_id": "CVE-2026-97845", "_source": {
+    "cveMetadata": {"cveId": "CVE-2026-97845", "state": "PUBLISHED", "datePublished": "2026-11-12T13:08:43.473Z", "assignerShortName": "Qt"},
+    "containers": {"cna": {
+      "title": "Uncontrolled recursion vulnerability in QXmlSimpleReader XML parsing impacts Qt",
+      "descriptions": [{"lang": "en", "value": "An uncontrolled recursion vulnerability has been discovered in the Qt QXmlSimpleReader XML parsing functionality of the Qt 5 Core Compatibility APIs module (Qt 6) and the Qt XML module (Qt 5)."}],
+      "references": [
+       {"url": "https://www.qt.io/security-advisories?search=CVE-2026-97845"},
+       {"url": "https://codereview.qt-project.org/c/qt/qt5compat/+/771290"},
+       {"url": "https://codereview.qt-project.org/c/qt/qt5compat/+/774512"},
+       {"url": "https://example.org/fourth"}]}}}},
+  {"_id": "CVE-2026-97699", "_source": {
+    "cveMetadata": {"cveId": "CVE-2026-97699", "state": "PUBLISHED", "datePublished": "2026-11-17T19:17:47.107Z", "assignerShortName": "GitHub_M"},
+    "containers": {"cna": {
+      "title": "Short <b>title</b>",
+      "descriptions": [{"lang": "de", "value": "Deutsch"}, {"lang": "en", "value": "Mistune is a Python Markdown parser."}],
+      "references": [
+       {"url": "https://github.com/lepture/mistune/security/advisories/GHSA-ww7q-mxrj-5ffg"}]}}}},
+  {"_id": "CVE-2012-1109", "_source": {
+    "cveMetadata": {"cveId": "CVE-2012-1109", "state": "PUBLISHED"},
+    "containers": {"cna": {"descriptions": [{"lang": "en", "value": "Old record without a title."}]}}}}
+ ]
+}

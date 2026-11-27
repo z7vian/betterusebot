@@ -21,3 +21,16 @@ fn spoilers_get_increasing_ids_and_keep_their_text() {
     assert_eq!(store.spoiler(second).unwrap().as_deref(), Some("<b>not html</b> 👀"));
     assert_eq!(store.spoiler(second + 1).unwrap(), None);
 }
+
+#[test]
+fn generation_requests_stop_at_the_daily_limit_and_start_again_the_next_day() {
+    let store = Store::in_memory().unwrap();
+    assert!(store.spend_generation(1, 100, 2).unwrap());
+    assert!(store.spend_generation(1, 100, 2).unwrap());
+    assert!(!store.spend_generation(1, 100, 2).unwrap());
+    assert!(!store.spend_generation(1, 100, 2).unwrap());
+    assert!(store.spend_generation(2, 100, 2).unwrap());
+    assert!(store.spend_generation(1, 100, 3).unwrap());
+    assert!(store.spend_generation(1, 101, 2).unwrap());
+    assert!(!store.spend_generation(3, 101, 0).unwrap());
+}

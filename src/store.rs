@@ -1,5 +1,5 @@
-//! The bot's `SQLite` database: each user's search provider and the spoilers posted through inline mode. The only
-//! code that writes it.
+//! The bot's `SQLite` database: each user's search provider, the spoilers posted through inline mode, and how many
+//! generation requests each user made today. The only code that writes it.
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -19,6 +19,12 @@ const SCHEMA: &str = "
         owner_id INTEGER NOT NULL,
         text TEXT NOT NULL,
         created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS generation_usage (
+        user_id INTEGER NOT NULL,
+        day INTEGER NOT NULL,
+        count INTEGER NOT NULL,
+        PRIMARY KEY (user_id, day)
     );
 ";
 
@@ -76,5 +82,21 @@ impl Store {
 
     pub fn spoiler(&self, id: i64) -> rusqlite::Result<Option<String>> {
         self.db().query_row("SELECT text FROM spoilers WHERE id = ?1", params![id], |row| row.get(0)).optional()
+    }
+
+    /// Counts one generation request of `user` on `day` when the user made fewer than `limit` that day, and says
+    /// whether it was counted. The user's earlier days are dropped.
+    pub fn spend_generation(&self, user: i64, day: i64, limit: u32) -> rusqlite::Result<bool> {
+        if limit == 0 {
+            return Ok(false);
+        }
+        let db = self.db();
+        db.execute("DELETE FROM generation_usage WHERE user_id = ?1 AND day < ?2", params![user, day])?;
+        let counted = db.execute(
+            "INSERT INTO generation_usage (user_id, day, count) VALUES (?1, ?2, 1)
+             ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1 WHERE count < ?3",
+            params![user, day, limit],
+        )?;
+        Ok(counted > 0)
     }
 }

@@ -1,0 +1,1 @@
+{"searchMetadata":{"searchStatus":"errors","version":"2025-08-26","notes":[],"errors":[{"error":"WEB_SEARCH_QUERY_SYNTAX","message":"The query contains unsupported or malformed syntax. Regular expressions and unescaped braces are not supported. Quote or escape literal special characters."}]},"resultsTotal":0,"data":[]}

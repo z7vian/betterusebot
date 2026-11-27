@@ -1,0 +1,423 @@
+{
+ "page": 1,
+ "per_page": 10,
+ "total_pages": 2,
+ "coubs": [
+  {
+   "id": 76714282,
+   "permalink": "199m8d",
+   "title": "Hello... (x8)",
+   "duration": 10.04,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/e2b42f4795e/bb3d9489581172a43790d/1647563351_looped_1647563351.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/06aa6558e09/dfb384df4e05fb9d10396/1528550974_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     620
+    ],
+    "med": [
+     640,
+     310
+    ]
+   },
+   "music": {
+    "id": "boostee/hello-aloha",
+    "title": "Hello Aloha",
+    "artist_title": "Boostee",
+    "artist_id": "boostee",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 158079
+  },
+  {
+   "id": 15939408,
+   "permalink": "91hmb",
+   "title": "Hello, Anchorman #Adele_Hello",
+   "duration": 10,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/65dd5d3617b/a072641fb49a9477077b0/1609765905_looped_1609765904.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/76c626a647f/339060492db61b3b1b009/1446842143_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     768
+    ],
+    "med": [
+     640,
+     384
+    ]
+   },
+   "music": {
+    "id": "adele/hello",
+    "title": "Hello",
+    "artist_title": "Adele",
+    "artist_id": "adele",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 153924
+  },
+  {
+   "id": 15930512,
+   "permalink": "91ar6",
+   "title": "Hello from other side #Adele_Hello",
+   "duration": 8.48,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/53ea5ca8b1a/a64ce919a76531d639de9/1638352850_looped_1638352846.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/46250988538/50f8030a0500bab477870/1446830081_00027.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     720
+    ],
+    "med": [
+     640,
+     360
+    ]
+   },
+   "music": null,
+   "views_count": 103865
+  },
+  {
+   "id": 85777894,
+   "permalink": "1envth",
+   "title": "Hello My Baby Hello My Honey",
+   "duration": 10,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/b59d694586e/45bbe0e8777c23c32c307/1608269383_looped_1608269383.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/c58b6e646d3/e62fa52cdcd81f72bfce1/1537422528_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     544,
+     960
+    ],
+    "med": [
+     272,
+     480
+    ]
+   },
+   "music": {
+    "id": "wild-ire/ragtime-gal",
+    "title": "Ragtime Gal",
+    "artist_title": "Wild Ire",
+    "artist_id": "wild-ire",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 605734
+  },
+  {
+   "id": 15639589,
+   "permalink": "8v29w",
+   "title": "Adele звонит бабушке #Adele_Hello",
+   "duration": 8.88,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/393e5da8a11/338bfc68bf03fd00b0312/1608155114_looped_1608155111.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/937495ace44/efc2e5aacb9197ecce7e2/1470699290_00028.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     960
+    ],
+    "med": [
+     640,
+     480
+    ]
+   },
+   "music": {
+    "id": "adele/hello",
+    "title": "Hello",
+    "artist_title": "Adele",
+    "artist_id": "adele",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 2391386
+  },
+  {
+   "id": 67281152,
+   "permalink": "13m589",
+   "title": "Hello! 🎯",
+   "duration": 7.36,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/abb832b968a/abfa34f56a449c9e01301/1609717160_looped_1609717160.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/c4ad5c23eb5/76d9bd42ce03fe5ec4b6e/1518991607_00024.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     720
+    ],
+    "med": [
+     640,
+     360
+    ]
+   },
+   "music": {
+    "id": "duck-sauce/barbra-streisand",
+    "title": "Barbra Streisand",
+    "artist_title": "Duck Sauce",
+    "artist_id": "duck-sauce",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 260326
+  },
+  {
+   "id": 178546097,
+   "permalink": "2xydyu",
+   "title": "I JUST CAME TO SAY HELLO",
+   "duration": 10,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/384db6c6076/b87a1c465d495b9dfb8d9/1636813191_looped_1636813190.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/37abad18642/fe66cafd1e8563747037d/big_1636813165_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     538,
+     960
+    ],
+    "med": [
+     268,
+     480
+    ]
+   },
+   "music": {
+    "id": "martin-solveig/hello-feat-dragonette",
+    "title": "Hello (feat. Dragonette)",
+    "artist_title": "Martin Solveig",
+    "artist_id": "martin-solveig",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 101654
+  },
+  {
+   "id": 105788373,
+   "permalink": "1qks4e",
+   "title": "Hello World",
+   "duration": 10,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/fb959c4bf45/67a204579844b2639c404/1613956880_looped_1613956879.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/29893706d7d/ade62f4b41e3efb6e022b/1552898454_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     718
+    ],
+    "med": [
+     640,
+     358
+    ]
+   },
+   "music": {
+    "id": "luciano-michelini/frolic-curb-your-enthusiasm-theme",
+    "title": "Frolic (Curb Your Enthusiasm Theme)",
+    "artist_title": "Luciano Michelini",
+    "artist_id": "luciano-michelini",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 118148
+  },
+  {
+   "id": 83551050,
+   "permalink": "1dc5k2",
+   "title": "Hello",
+   "duration": 10.04,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/d4ce3fe47df/201fb869bee23dc884b3c/1619533744_looped_1619533743.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/607ba1dd34a/b3f984b6bc35af06c0d11/1535388687_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     720
+    ],
+    "med": [
+     640,
+     360
+    ]
+   },
+   "music": {
+    "id": "leo/hello-metal-cover",
+    "title": "Hello (Metal Cover)",
+    "artist_title": "Leo",
+    "artist_id": "leo",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 283940
+  }
+ ]
+}

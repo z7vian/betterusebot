@@ -1,0 +1,141 @@
+{
+ "page": 2,
+ "per_page": 10,
+ "total_pages": 3,
+ "coubs": [
+  {
+   "id": 86757511,
+   "permalink": "1f8vp8",
+   "title": "Hello darkness my old friend...",
+   "duration": 10,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/12114d7290e/efc8c7d16586e18595929/1608303309_looped_1608303308.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/fecd8e87da7/cb340718de9fc68c3220b/1538296784_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     720
+    ],
+    "med": [
+     640,
+     360
+    ]
+   },
+   "music": null,
+   "views_count": 444212
+  },
+  {
+   "id": 15850784,
+   "permalink": "8zl8i",
+   "title": "Hello, goats, it's me",
+   "duration": 10.04,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/dae117b52b8/5f4c6517aa760e5f0ca09/1608537605_looped_1608537604.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/b0d92d62783/22a528f4c00896949104d/1470854597_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     720
+    ],
+    "med": [
+     640,
+     360
+    ]
+   },
+   "music": {
+    "id": "charizzy/letter-2-mom",
+    "title": "Letter 2 Mom",
+    "artist_title": "Charizzy",
+    "artist_id": "charizzy",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 251645
+  },
+  {
+   "id": 12292551,
+   "permalink": "6vbo0",
+   "title": "Hello",
+   "duration": 10.04,
+   "has_sound": true,
+   "not_safe_for_work": null,
+   "age_restricted": false,
+   "file_versions": {
+    "share": {
+     "default": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_video_for_sharing/57c9b76b84e/703cd584db4060ecbab54/1608532130_looped_1608532128.mp4"
+    }
+   },
+   "image_versions": {
+    "template": "https://attachments-cdn-s.coub.com/coub_storage/coub/simple/cw_image/cf098fcb2a5/6e9bccc61dae202e294e9/1470691051_00032.jpg",
+    "versions": [
+     "micro",
+     "tiny",
+     "age_restricted",
+     "ios_large",
+     "ios_mosaic",
+     "big",
+     "med",
+     "small",
+     "pinterest"
+    ]
+   },
+   "dimensions": {
+    "big": [
+     1280,
+     720
+    ],
+    "med": [
+     640,
+     360
+    ]
+   },
+   "music": {
+    "id": "martin-solveig/hello-feat-dragonette",
+    "title": "Hello (feat. Dragonette)",
+    "artist_title": "Martin Solveig",
+    "artist_id": "martin-solveig",
+    "image_url": null,
+    "album_name": null
+   },
+   "views_count": 2350505
+  }
+ ]
+}

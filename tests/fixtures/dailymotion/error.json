@@ -1,0 +1,1 @@
+{"error":{"more_info":"https:\/\/developer.dailymotion.com\/api#error-codes","code":400,"message":"Too high value `400`, max allowed value is `100` for `page' parameter","type":"invalid_parameter","error_data":{"reason":"too_high_value","param":"page"}}}

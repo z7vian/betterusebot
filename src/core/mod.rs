@@ -7,6 +7,7 @@ pub mod contacts;
 pub mod created;
 pub mod formatting;
 pub mod letmebot;
+pub mod providers;
 pub mod query;
 pub mod screen;
 pub mod settings;

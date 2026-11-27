@@ -1,0 +1,18 @@
+[
+ {"type_of": "article", "id": 5126732, "title": "Before You Trust the Canary, Plant a Bug",
+  "description": "Part 2 of The Art of the Canary in the Age of AI. Still no new agent results. This one is...",
+  "readable_publish_date": "Nov 26", "url": "https://dev.to/copyleftdev/before-you-trust-the-canary-plant-a-bug-1k5a",
+  "published_timestamp": "2026-11-26T18:02:26Z", "comments_count": 8, "public_reactions_count": 12,
+  "cover_image": "https://media2.dev.to/dynamic/image/width=1000,height=500,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fi.ytimg.com%2Fvi%2Frmre7WVyYr4%2Fmaxresdefault.jpg",
+  "social_image": "https://media2.dev.to/dynamic/image/width=1200,height=627,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fi.ytimg.com%2Fvi%2Frmre7WVyYr4%2Fmaxresdefault.jpg",
+  "tag_list": ["ai", "testing", "rust", "programming"], "reading_time_minutes": 10,
+  "user": {"name": "Don Johnson", "username": "copyleftdev"}},
+ {"type_of": "article", "id": 5131295, "title": "How I built <my> own OS",
+  "description": "I run my own operating system now.",
+  "readable_publish_date": "Nov 27", "url": "https://dev.to/cloudwerx/how-i-built-my-own-os-942",
+  "published_timestamp": "2026-11-27T09:12:07Z", "comments_count": 1, "public_reactions_count": 20,
+  "cover_image": null,
+  "social_image": "https://media2.dev.to/dynamic/image/width=1200,height=627,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fancxcprueej6oyji3yww.png",
+  "tag_list": ["ai", "linux"], "reading_time_minutes": 30,
+  "user": {"name": "CLOUDWERX LAB", "username": "cloudwerx"}}
+]

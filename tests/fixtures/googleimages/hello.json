@@ -1,0 +1,6 @@
+{"search_metadata":{"status":"Success"},"images_results":[
+{"position":1,"thumbnail":"https://serpapi.com/searches/69592803/images/e60ab271.jpeg","source":"House Beautiful","title":"12 Long-Lasting Flowers That Are Perfect for Bouquets and Arrangements Everywhere","link":"https://www.housebeautiful.com/lifestyle/gardening/g62505541/longest-lasting-flowers-arrangements/","original":"https://hips.hearstapps.com/hmg-prod/images/close-up-of-beautiful-pink-chrysanthemums.jpg?crop=1xw:1xh","original_height":2848,"original_width":2852,"is_product":false},
+{"position":2,"thumbnail":"https://serpapi.com/searches/69592803/images/aa11.jpeg","source":"Example","title":"A png image","link":"https://example.com/b","original":"https://example.com/b.PNG","original_height":10,"original_width":10},
+{"position":3,"thumbnail":"https://serpapi.com/searches/69592803/images/bb22.jpeg","source":"Example","title":"Short title","link":"https://example.com/c","original":"https://example.com/photo/12345","original_height":10,"original_width":10},
+{"position":4,"thumbnail":"https://serpapi.com/searches/69592803/images/cc33.jpeg","source":"Example","title":"Insecure","link":"https://example.com/d","original":"http://example.com/d.jpg"}
+],"serpapi_pagination":{"current":0,"next":"https://serpapi.com/search.json?device=desktop&engine=google_images"}}

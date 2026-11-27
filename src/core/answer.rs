@@ -47,6 +47,23 @@ pub enum Content {
         source: String,
         markdown: bool,
     },
+    /// A photo by URL; the article's `thumb` is its preview.
+    Photo {
+        url: String,
+        caption: Option<Post>,
+    },
+    /// A silent looping MP4 (Telegram shows it as a GIF); the article's `thumb` is its preview.
+    Mpeg4Gif {
+        url: String,
+        width: u32,
+        height: u32,
+        caption: Option<Post>,
+    },
+    /// An MP4 video with sound; the article's `thumb` is its preview.
+    Video {
+        url: String,
+        caption: Option<Post>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

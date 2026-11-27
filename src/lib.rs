@@ -1,9 +1,14 @@
 //! A Telegram inline search and toolbox bot.
 
+pub mod cache;
 pub mod commands;
+pub mod config;
 pub mod core;
+pub mod fetch;
+pub mod generation;
 pub mod info;
 pub mod inline;
+pub mod providers;
 pub mod settings;
 pub mod spoilers;
 pub mod store;
@@ -24,6 +29,10 @@ pub struct State {
     pub store: Store,
     /// The bot's own username, without `@`.
     pub username: String,
+    pub config: config::Config,
+    pub fetch: fetch::Fetch,
+    pub cache: cache::Cache,
+    pub searches: providers::Searches,
 }
 
 /// Registers every handler. Messages are answered in private chats only; inline mode and the buttons of posted

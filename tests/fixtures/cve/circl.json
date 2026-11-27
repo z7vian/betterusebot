@@ -1,0 +1,11 @@
+[
+ {"dataType": "CVE_RECORD", "dataVersion": "5.2",
+  "cveMetadata": {"cveId": "CVE-2026-135941", "state": "PUBLISHED", "assignerShortName": "Patchstack"},
+  "containers": {"cna": {
+    "title": "WordPress Booking Activities plugin <= 1.19.5 - Cross Site Scripting (XSS) vulnerability",
+    "descriptions": [{"lang": "en", "value": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Booking Activities."}],
+    "references": [{"url": "https://patchstack.com/database/Wordpress/Plugin/booking-activities/vulnerability/example"}]}}},
+ {"dataType": "CVE_RECORD", "dataVersion": "5.1",
+  "cveMetadata": {"cveId": "CVE-2012-1109", "state": "PUBLISHED"},
+  "containers": {"cna": {"descriptions": [{"lang": "en", "value": "Old record without a title."}]}}}
+]

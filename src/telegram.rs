@@ -2,8 +2,8 @@
 
 use vaegram::prelude::*;
 use vaegram::types::{
-    InlineMessageId, InlineQueryResult, InlineQueryResultArticle, InlineQueryResultsButton, InputMessageContent,
-    InputRichMessage, LinkPreviewOptions,
+    InlineMessageId, InlineQueryResult, InlineQueryResultArticle, InlineQueryResultMpeg4Gif, InlineQueryResultPhoto,
+    InlineQueryResultVideo, InlineQueryResultsButton, InputMessageContent, InputRichMessage, LinkPreviewOptions,
 };
 
 use crate::core::answer::{Answer, Article, Content, Post, Preview, START_PARAM};
@@ -40,28 +40,72 @@ pub fn preview(preview: &Preview) -> LinkPreviewOptions {
     }
 }
 
-pub fn content(content: Content) -> InputMessageContent {
-    match content {
+/// One inline result: an article that sends text, a contact or a rich message, or a photo, GIF or video by URL.
+/// Media results show the article's `thumb`, or the media itself when it has none.
+pub fn article(article: Article) -> InlineQueryResult {
+    let markup = (!article.rows.is_empty()).then(|| keyboard(&article.rows));
+    let Article { id, title, description, url, thumb, content, .. } = article;
+    let message = match content {
         Content::Text(post) => InputMessageContent::html(post.html).link_preview_options(preview(&post.preview)),
         Content::Contact { phone, first_name } => InputMessageContent::contact(phone, first_name),
         Content::Rich { source, markdown: true } => InputMessageContent::Rich(InputRichMessage::markdown(source)),
         Content::Rich { source, markdown: false } => InputMessageContent::Rich(InputRichMessage::html(source)),
-    }
-}
-
-pub fn article(article: Article) -> InlineQueryResult {
-    let mut result = InlineQueryResultArticle::new(article.title, content(article.content)).id(article.id);
-    if let Some(description) = article.description {
+        Content::Photo { url: photo, caption } => {
+            let thumb = thumb.unwrap_or_else(|| photo.clone());
+            let mut result = InlineQueryResultPhoto::new(photo, thumb).id(id).title(title);
+            if let Some(description) = description {
+                result = result.description(description);
+            }
+            if let Some(post) = caption {
+                result = result.caption(post.html).html();
+            }
+            if let Some(markup) = markup {
+                result = result.reply_markup(markup);
+            }
+            return result.into();
+        }
+        Content::Mpeg4Gif { url: video, width, height, caption } => {
+            let thumb = thumb.unwrap_or_else(|| video.clone());
+            let mut result = InlineQueryResultMpeg4Gif::new(video, thumb).id(id).title(title);
+            let size = i32::try_from(width).ok().zip(i32::try_from(height).ok()).filter(|&(w, h)| w > 0 && h > 0);
+            if let Some((width, height)) = size {
+                result = result.dimensions(width, height);
+            }
+            if let Some(post) = caption {
+                result = result.caption(post.html).html();
+            }
+            if let Some(markup) = markup {
+                result = result.reply_markup(markup);
+            }
+            return result.into();
+        }
+        Content::Video { url: video, caption } => {
+            let thumb = thumb.unwrap_or_else(|| video.clone());
+            let mut result = InlineQueryResultVideo::new(video, thumb, title).id(id);
+            if let Some(description) = description {
+                result = result.description(description);
+            }
+            if let Some(post) = caption {
+                result = result.caption(post.html).html();
+            }
+            if let Some(markup) = markup {
+                result = result.reply_markup(markup);
+            }
+            return result.into();
+        }
+    };
+    let mut result = InlineQueryResultArticle::new(title, message).id(id);
+    if let Some(description) = description {
         result = result.description(description);
     }
-    if let Some(url) = article.url {
+    if let Some(url) = url {
         result = result.url(url);
     }
-    if let Some(thumb) = article.thumb {
+    if let Some(thumb) = thumb {
         result = result.thumbnail(thumb);
     }
-    if !article.rows.is_empty() {
-        result = result.reply_markup(keyboard(&article.rows));
+    if let Some(markup) = markup {
+        result = result.reply_markup(markup);
     }
     result.into()
 }

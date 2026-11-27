@@ -1,0 +1,7 @@
+{"resultCode":"OK","resultObj":{"total":28,"containers":[{"containers":[{"tab":"All","assets":[
+ {"id":1700000292,"actions":[{"key":"onClick","uri":"/DETAIL/1700000292","targetType":"DETAILS_PAGE"}],
+  "metadata":{"title":"Scam 1992 The Harshad Mehta Story","objectSubtype":"SHOW","year":"2020","shortDescription":"'Scam' is about the major scandals that shook India and are remembered as some of the most notorious crimes of the country.","genres":["Based on True Events","Biopic","Thriller"],"pcVodLabel":"18+",
+   "emfAttributes":{"portrait_thumb":"https://origin-staticv2.sonyliv.com/videoasset_images/manage_file/1000017580/1777451891351139_scam1992_29april_portrait_thumb.jpg","landscape_thumb":"https://origin-staticv2.sonyliv.com/videoasset_images/manage_file/1000017580/1777456552287139_scam1992_29april_landscape_thumb.jpg","IMDB":"9.3"}}},
+ {"id":1790007928,"actions":[{"key":"onClick","uri":"/DETAIL/1790007928","targetType":"DETAILS_PAGE"}],
+  "metadata":{"title":"Scam 2010","objectSubtype":"MOVIE","year":"2026","shortDescription":"The story behind a major financial controversy, streaming this January on Sony LIV as Scam 2010.","genres":["Based on True Events","Biopic","Crime"],"pcVodLabel":"12+",
+   "emfAttributes":{"landscape_thumb":"https://origin-staticv2.sonyliv.com/videoasset_images/blitz_assets/1790007928/landscapeThumb/1793446272871261_SCAM2010_Landscape_Thumb_SS.jpg"}}}]}]}]}}
