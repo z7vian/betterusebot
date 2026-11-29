@@ -33,12 +33,13 @@ pub async fn search(state: &State, category: CategoryId, provider: ProviderId, q
     if query.is_empty() {
         return button(format!("{name}: Enter Query"));
     }
-    let key = match site.key() {
-        Some(env) => match state.config.key(env) {
-            Some(key) => Some(key),
-            None => return failed(name, site, Failure::NoKey),
+    let (site, key) = match site.key() {
+        Some(env) => match (state.config.key(env), site.fallback()) {
+            (Some(key), _) => (site, Some(key)),
+            (None, Some(keyless)) if state.config.scrapers() => (keyless, None),
+            (None, _) => return failed(name, site, Failure::NoKey),
         },
-        None => None,
+        None => (site, None),
     };
     let cached = Key { category, provider, query: query.to_owned(), offset: offset.to_owned() };
     if let Some(answer) = state.cache.get(&cached, Instant::now()) {

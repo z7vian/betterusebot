@@ -1,4 +1,5 @@
-//! Vimeo: video search through the official API, with an app token.
+//! Vimeo: video search through the official API, with an app token, or with the token vimeo.com hands its own
+//! pages when no app token is set.
 
 use serde::Deserialize;
 
@@ -6,11 +7,21 @@ use super::{Ctx, Failure, MAX_RESULTS, Request, Response, Site, Step, encode};
 use crate::core::answer::{Answer, Article, Content, Post, Preview, escape};
 
 pub static VIMEO: Vimeo = Vimeo;
+pub static VIMEO_WEB: VimeoWeb = VimeoWeb;
 
 pub struct Vimeo;
 
+/// Keyless Vimeo: fetches the website's anonymous viewer token, then runs the same API search with it.
+pub struct VimeoWeb;
+
 const PER_PAGE: usize = 10;
 const FIELDS: &str = "uri,name,link,duration,pictures.base_link,user.name";
+const TOKEN_URL: &str = "https://vimeo.com/_next/viewer";
+/// The viewer token lives about 15 minutes; reuse it well inside that.
+const TOKEN_KEEP_SECS: u32 = 600;
+const TOKEN_CARRY: &str = "token:";
+const USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 impl Site for Vimeo {
     fn key(&self) -> Option<&'static str> {
@@ -19,16 +30,7 @@ impl Site for Vimeo {
 
     fn start(&self, ctx: &Ctx<'_>) -> Step {
         let Some(token) = ctx.key else { return Step::Fail(Failure::NoKey) };
-        let page = ctx.offset.parse::<u32>().ok().filter(|p| *p > 0).unwrap_or(1);
-        let url = format!(
-            "https://api.vimeo.com/videos?query={}&page={page}&per_page={PER_PAGE}&fields={}",
-            encode(ctx.query),
-            encode(FIELDS)
-        );
-        let request = Request::get(url)
-            .header("Authorization", format!("bearer {token}"))
-            .header("Accept", "application/vnd.vimeo.*+json;version=3.4");
-        Step::Next { request, carry: page.to_string() }
+        search(ctx, format!("bearer {token}"))
     }
 
     fn step(&self, ctx: &Ctx<'_>, carry: &str, response: &Response) -> Step {
@@ -38,6 +40,61 @@ impl Site for Vimeo {
             Err(failure) => Step::Fail(failure),
         }
     }
+
+    fn fallback(&self) -> Option<&'static dyn Site> {
+        Some(&VIMEO_WEB)
+    }
+}
+
+impl Site for VimeoWeb {
+    fn key(&self) -> Option<&'static str> {
+        None
+    }
+
+    fn start(&self, ctx: &Ctx<'_>) -> Step {
+        let request = Request::get(TOKEN_URL)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .keep(TOKEN_KEEP_SECS);
+        Step::Next { request, carry: format!("{TOKEN_CARRY}{}", page(ctx)) }
+    }
+
+    fn step(&self, ctx: &Ctx<'_>, carry: &str, response: &Response) -> Step {
+        if carry.starts_with(TOKEN_CARRY) {
+            if let Some(failure) = failure(response.status) {
+                return Step::Fail(failure);
+            }
+            return match serde_json::from_slice::<Viewer>(&response.body) {
+                Ok(Viewer { jwt }) if !jwt.is_empty() => search(ctx, format!("jwt {jwt}")),
+                _ => Step::Fail(Failure::Changed),
+            };
+        }
+        VIMEO.step(ctx, carry, response)
+    }
+}
+
+#[derive(Deserialize)]
+struct Viewer {
+    #[serde(default)]
+    jwt: String,
+}
+
+fn page(ctx: &Ctx<'_>) -> u32 {
+    ctx.offset.parse::<u32>().ok().filter(|p| *p > 0).unwrap_or(1)
+}
+
+/// The API search request; `authorization` is the full header value.
+fn search(ctx: &Ctx<'_>, authorization: String) -> Step {
+    let page = page(ctx);
+    let url = format!(
+        "https://api.vimeo.com/videos?query={}&page={page}&per_page={PER_PAGE}&fields={}",
+        encode(ctx.query),
+        encode(FIELDS)
+    );
+    let request = Request::get(url)
+        .header("Authorization", authorization)
+        .header("Accept", "application/vnd.vimeo.*+json;version=3.4");
+    Step::Next { request, carry: page.to_string() }
 }
 
 #[derive(Deserialize)]

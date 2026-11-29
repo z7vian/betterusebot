@@ -47,6 +47,17 @@ impl Config {
         self.key(name).ok_or_else(|| format!("{name} is not set; put it in .env or the environment"))
     }
 
+    /// Whether `name` is switched on: `1`, `true` or `yes`.
+    pub fn flag(&self, name: &str) -> bool {
+        self.key(name).is_some_and(|value| matches!(value.trim(), "1" | "true" | "yes"))
+    }
+
+    /// Whether providers without their key may scrape the site's own pages instead, from `SCRAPERS`; off by default
+    /// because those pages' terms forbid it.
+    pub fn scrapers(&self) -> bool {
+        self.flag("SCRAPERS")
+    }
+
     /// The private channel the bot stores the files it makes in, from `STORAGE_CHAT_ID` (`-100…`); without it each
     /// user's own chat with the bot is used.
     pub fn storage_chat(&self) -> Option<i64> {

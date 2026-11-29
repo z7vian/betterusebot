@@ -111,7 +111,7 @@ fn entity(text: &str) -> Option<(char, usize)> {
 }
 
 /// The text of an HTML fragment: tags dropped, entities decoded, whitespace collapsed.
-fn plain(fragment: &str) -> String {
+pub(super) fn plain(fragment: &str) -> String {
     let mut text = String::with_capacity(fragment.len());
     let mut rest = fragment;
     while let Some(open) = rest.find('<') {

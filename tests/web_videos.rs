@@ -52,6 +52,7 @@ fn unique(answer: &Answer) {
 const NETFLIX: &str = include_str!("fixtures/netflix/inception.json");
 const VIMEO: &str = include_str!("fixtures/vimeo/inception.json");
 const VIMEO_DENIED: &str = include_str!("fixtures/vimeo/unauthorized.json");
+const VIMEO_VIEWER: &str = include_str!("fixtures/vimeo/viewer.json");
 const DAILYMOTION: &str = include_str!("fixtures/dailymotion/inception.json");
 const DAILYMOTION_EMPTY: &str = include_str!("fixtures/dailymotion/empty.json");
 const DAILYMOTION_ERROR: &str = include_str!("fixtures/dailymotion/error.json");
@@ -174,6 +175,55 @@ fn vimeo_failures() {
     assert_eq!(run(site, &c, 503, ""), Step::Fail(Failure::Network));
     assert_eq!(run(site, &c, 200, VIMEO_DENIED), Step::Fail(Failure::Changed));
     assert_eq!(run(site, &c, 200, "[]"), Step::Fail(Failure::Changed));
+}
+
+#[test]
+fn vimeo_without_a_token_falls_back_to_the_web_token() {
+    let web = vimeo::VIMEO.fallback().expect("keyless fallback");
+    assert_eq!(web.key(), None);
+    let (request, carry) = first(web, &ctx("a b", "3", None, "in"));
+    assert_eq!(request.url, "https://vimeo.com/_next/viewer");
+    assert!(request.keep_secs > 0 && request.keep_secs < 900);
+    assert_ne!(carry, "3");
+}
+
+#[test]
+fn vimeo_web_token_leads_to_the_search() {
+    let web = &vimeo::VIMEO_WEB;
+    let c = ctx("a b", "3", None, "in");
+    let (_, carry) = first(web, &c);
+    let Step::Next { request, carry } = web.step(&c, &carry, &reply(200, VIMEO_VIEWER)) else {
+        panic!("expected the search request");
+    };
+    assert_eq!(carry, "3");
+    assert!(request.url.starts_with("https://api.vimeo.com/videos?query=a%20b&page=3&per_page=10&fields="));
+    assert_eq!(header(&request, "Authorization"), Some("jwt eyJ0ZXN0"));
+    assert_eq!(request.keep_secs, 0);
+}
+
+#[test]
+fn vimeo_web_parses_the_search_like_the_keyed_path() {
+    let c = ctx("inception", "", None, "in");
+    let (_, carry) = first(&vimeo::VIMEO_WEB, &c);
+    let Step::Next { carry, .. } = vimeo::VIMEO_WEB.step(&c, &carry, &reply(200, VIMEO_VIEWER)) else {
+        panic!("expected the search request");
+    };
+    let answer = done(vimeo::VIMEO_WEB.step(&c, &carry, &reply(200, VIMEO)));
+    let keyed = done(run(&vimeo::VIMEO, &ctx("inception", "", Some("tok"), "in"), 200, VIMEO));
+    assert_eq!(answer, keyed);
+    assert_eq!(answer.results.len(), 3);
+    assert_eq!(answer.next_offset.as_deref(), Some("2"));
+}
+
+#[test]
+fn vimeo_web_failures() {
+    let web = &vimeo::VIMEO_WEB;
+    let c = ctx("q", "", None, "in");
+    assert_eq!(run(web, &c, 200, r#"{"user":null}"#), Step::Fail(Failure::Changed));
+    assert_eq!(run(web, &c, 200, "<html></html>"), Step::Fail(Failure::Changed));
+    assert_eq!(run(web, &c, 403, ""), Step::Fail(Failure::Blocked));
+    assert_eq!(run(web, &c, 429, ""), Step::Fail(Failure::RateLimited));
+    assert_eq!(web.step(&c, "1", &reply(401, VIMEO_DENIED)), Step::Fail(Failure::Blocked));
 }
 
 #[test]

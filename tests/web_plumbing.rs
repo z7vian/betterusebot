@@ -145,6 +145,15 @@ fn the_region_is_lowercase_and_defaults_to_india() {
 }
 
 #[test]
+fn scrapers_stay_off_unless_switched_on() {
+    assert!(!Config::new("", Vec::new()).scrapers());
+    assert!(!Config::new("SCRAPERS=false\n", Vec::new()).scrapers());
+    assert!(Config::new("SCRAPERS= true \n", Vec::new()).scrapers());
+    let environment = vec![("SCRAPERS".to_owned(), "0".to_owned())];
+    assert!(!Config::new("SCRAPERS=1\n", environment).scrapers());
+}
+
+#[test]
 fn retry_after_takes_seconds_only() {
     assert_eq!(retry_after("120"), Some(secs(120)));
     assert_eq!(retry_after(" 5 "), Some(secs(5)));

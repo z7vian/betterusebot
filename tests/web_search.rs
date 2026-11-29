@@ -1,7 +1,7 @@
 use betterusebot::core::answer::{Content, Preview};
 use betterusebot::core::providers::appstore::APP_STORE;
-use betterusebot::core::providers::googleimages::GOOGLE_IMAGES;
-use betterusebot::core::providers::sitesearch::SITE_SEARCH;
+use betterusebot::core::providers::googleimages::{GOOGLE_IMAGES, GOOGLE_IMAGES_WEB};
+use betterusebot::core::providers::sitesearch::{SITE_SEARCH, SITE_SEARCH_WEB};
 use betterusebot::core::providers::{Ctx, Failure, Response, Site, Step};
 
 fn ctx<'a>(query: &'a str, key: Option<&'a str>) -> Ctx<'a> {
@@ -56,6 +56,50 @@ fn google_images_failures() {
 }
 
 #[test]
+fn google_images_falls_back_to_bing() {
+    let web = GOOGLE_IMAGES.fallback().expect("a keyless site");
+    assert_eq!(web.key(), None);
+    let Step::Next { request, .. } = web.start(&ctx("a b", None)) else { panic!("no request") };
+    assert_eq!(request.url, "https://www.bing.com/images/async?q=a%20b&first=0&count=50&mmasync=1&setlang=en");
+    assert!(request.headers.iter().any(|(name, value)| name == "User-Agent" && value.starts_with("Mozilla/5.0")));
+}
+
+#[test]
+fn google_images_web_reads_bing_tiles() {
+    let body = include_str!("fixtures/googleimages/bing_hello.html");
+    let answer = done(GOOGLE_IMAGES_WEB.step(&ctx("hello", None), "", &reply(200, body)));
+    let ids: Vec<&str> = answer.results.iter().map(|a| a.id.as_str()).collect();
+    assert_eq!(ids, ["0 0", "1 0", "2 0", "4 0", "5 0"]);
+    let first = &answer.results[0];
+    assert_eq!(first.title.chars().count(), 48);
+    assert!(first.title.starts_with("Saying Hello Vector Art"));
+    assert_eq!(first.description.as_deref(), Some("Saying Hello Vector Art, Icons, and Graphics for Free Download"));
+    assert_eq!(first.thumb.as_deref(), Some("https://ts1.mm.bing.net/th?id=OIP.NJW3i0I-Uub3UOfEt2MCIAHaHa&pid=15.1"));
+    let Content::Photo { url, caption } = &first.content else { panic!("not a photo") };
+    assert!(url.starts_with("https://static.vecteezy.com/") && url.ends_with("-vector.jpg"));
+    assert!(caption.is_none());
+    assert_eq!(answer.button.as_deref(), Some("Found 5 results for 'hello' query"));
+    assert_eq!(answer.next_offset, None);
+}
+
+#[test]
+fn google_images_web_without_results() {
+    let answer = done(GOOGLE_IMAGES_WEB.step(&ctx("x", None), "", &reply(200, "")));
+    assert!(answer.results.is_empty());
+    assert_eq!(answer.button.as_deref(), Some("Found 0 results for 'x' query"));
+}
+
+#[test]
+fn google_images_web_failures() {
+    let c = ctx("hello", None);
+    let captcha = include_str!("fixtures/sitesearch/bing_captcha.html");
+    assert_eq!(GOOGLE_IMAGES_WEB.step(&c, "", &reply(200, captcha)), Step::Fail(Failure::Blocked));
+    assert_eq!(GOOGLE_IMAGES_WEB.step(&c, "", &reply(200, "<html></html>")), Step::Fail(Failure::Changed));
+    assert_eq!(GOOGLE_IMAGES_WEB.step(&c, "", &reply(429, "")), Step::Fail(Failure::RateLimited));
+    assert_eq!(GOOGLE_IMAGES_WEB.step(&c, "", &reply(403, "")), Step::Fail(Failure::Blocked));
+}
+
+#[test]
 fn site_search_builds_a_keyed_request() {
     assert_eq!(SITE_SEARCH.key(), Some("GOOGLE_API_KEY"));
     assert_eq!(SITE_SEARCH.start(&ctx("taylor", None)), Step::Fail(Failure::NoKey));
@@ -100,6 +144,62 @@ fn site_search_failures() {
     assert_eq!(SITE_SEARCH.step(&c, "", &reply(429, "")), Step::Fail(Failure::RateLimited));
     let empty = done(SITE_SEARCH.step(&c, "", &reply(200, "{\"@type\":\"ItemList\"}")));
     assert!(empty.results.is_empty());
+}
+
+#[test]
+fn site_search_falls_back_to_bing() {
+    let web = SITE_SEARCH.fallback().expect("a keyless site");
+    assert_eq!(web.key(), None);
+    let Step::Next { request, .. } = web.start(&ctx("taylor swift", None)) else { panic!("no request") };
+    assert_eq!(request.url, "https://www.bing.com/search?q=taylor%20swift&setlang=en");
+    assert!(request.headers.iter().any(|(name, value)| name == "User-Agent" && value.starts_with("Mozilla/5.0")));
+}
+
+#[test]
+fn site_search_web_reads_bing_results() {
+    let body = include_str!("fixtures/sitesearch/bing_hello.html");
+    let answer = done(SITE_SEARCH_WEB.step(&ctx("hello", None), "", &reply(200, body)));
+    assert_eq!(answer.results.len(), 5);
+    let first = &answer.results[0];
+    assert_eq!(first.id, "0 https://en.wikipedia.org/wiki/Hello_(Adele_song)");
+    assert_eq!(first.title, "Hello (Adele song) - Wikipedia");
+    assert_eq!(first.url.as_deref(), Some("https://en.wikipedia.org/wiki/Hello_(Adele_song)"));
+    assert!(first.description.as_deref().unwrap().starts_with("\" Hello \" is a song recorded by British"));
+    let Content::Text(post) = &first.content else { panic!("not text") };
+    assert!(post.html.starts_with(
+        "<b><a href=\"https://en.wikipedia.org/wiki/Hello_(Adele_song)\">Hello (Adele song) - Wikipedia</a></b> \
+         \n<blockquote expandable>&quot; Hello &quot; is a song"
+    ));
+    assert!(post.html.ends_with("as the lead single …</blockquote>"));
+    assert_eq!(post.preview, Preview::Url("https://en.wikipedia.org/wiki/Hello_(Adele_song)".to_owned()));
+    let magazine = &answer.results[3];
+    assert_eq!(magazine.title, "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news");
+    assert_eq!(magazine.url.as_deref(), Some("https://www.hellomagazine.com/"));
+    let about = magazine.description.as_deref().unwrap();
+    assert!(about.starts_with("17 hours ago · HELLO! brings you the latest celebrity & royal news"));
+    let Content::Text(post) = &magazine.content else { panic!("not text") };
+    assert!(post.html.contains(">HELLO! - Daily royal, celebrity, fashion, beauty &amp; lifestyle news</a>"));
+    assert_eq!(answer.results[1].url.as_deref(), Some("https://www.youtube.com/watch?v=YQHsXMglC9A"));
+    assert_eq!(answer.button.as_deref(), Some("Found 5 results for 'hello' query"));
+    assert_eq!(answer.next_offset, None);
+}
+
+#[test]
+fn site_search_web_without_results() {
+    let body = include_str!("fixtures/sitesearch/bing_none.html");
+    let answer = done(SITE_SEARCH_WEB.step(&ctx("x", None), "", &reply(200, body)));
+    assert!(answer.results.is_empty());
+    assert_eq!(answer.button.as_deref(), Some("Found 0 results for 'x' query"));
+}
+
+#[test]
+fn site_search_web_failures() {
+    let c = ctx("hello", None);
+    let captcha = include_str!("fixtures/sitesearch/bing_captcha.html");
+    assert_eq!(SITE_SEARCH_WEB.step(&c, "", &reply(200, captcha)), Step::Fail(Failure::Blocked));
+    assert_eq!(SITE_SEARCH_WEB.step(&c, "", &reply(200, "<html></html>")), Step::Fail(Failure::Changed));
+    assert_eq!(SITE_SEARCH_WEB.step(&c, "", &reply(429, "")), Step::Fail(Failure::RateLimited));
+    assert_eq!(SITE_SEARCH_WEB.step(&c, "", &reply(403, "")), Step::Fail(Failure::Blocked));
 }
 
 #[test]

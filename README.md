@@ -36,9 +36,10 @@ This bot is made to this checkpoint in inspiration with [@UseTGbot](https://t.me
   - **Transliteration**: English to Malayalam (`8 46`), Hindi (`8 47`) and Tamil (`8 48`).
   - **Dev**: CVE records (`10 11`), DEV Community posts (`10 72`).
   - **GIFs**: coub clips, tracks and artists (`11 1`, `11 2`, `11 3`, `11 32`), Tenor (`11 43`).
-- Providers that need a key in `.env` (see below); without it they answer "not available yet": Google Images
-  (`6 27`), Google Site Search (`6 64`), Vimeo (`2 56`), GIPHY (`11 35`), KLIPY (`11 44`) and text and image
-  generation (`7 1`, called "AI Generation" in the bot menu).
+- Providers that need a key in `.env` (see below): Google Images (`6 27`), Google Site Search (`6 64`), Vimeo
+  (`2 56`), GIPHY (`11 35`), KLIPY (`11 44`) and text and image generation (`7 1`, called "AI Generation" in the bot
+  menu). Without the key they answer "not available yet", unless `SCRAPERS=true` lets the first five read the site's
+  own pages instead (see [Scrapers](#scrapers)).
 - A site that is slow, refuses the search or changed its pages gives no results and says so in the button above
   them; the other providers keep working. Answers are reused for 10 minutes, failures for 30 seconds.
 - `/info`: share a user from the keyboard to get a guess of when their account was created.
@@ -74,6 +75,7 @@ The bot answers messages in private chats only. Messages it posts through inline
    |---|---|
    | `BOT_REGION` | the two-letter store region (`in` when empty) for App Store, Google Play, Audible, Kobo, SONY LIV and Google Images results |
    | `BOT_IPV6` | `1` to reach Telegram over IPv6, for a host without IPv4 |
+   | `SCRAPERS` | `true` to let Google Images, Google Site Search, Vimeo, GIPHY and KLIPY work without their key by reading the sites' own pages; off when empty. Read [Scrapers](#scrapers) first |
    | `GOOGLE_API_KEY` | Google Site Search: a Google Cloud API key with the Knowledge Graph Search API enabled |
    | `SERPAPI_KEY` | Google Images, through [SerpApi](https://serpapi.com) |
    | `VIMEO_TOKEN` | Vimeo: an access token of a [Vimeo app](https://developer.vimeo.com/apps) |
@@ -92,6 +94,25 @@ The bot answers messages in private chats only. Messages it posts through inline
 
 The bot keeps its data in `data/`: `betterusebot.db` (each user's chosen provider, the posted spoilers and how many
 generation answers each user got today) and `betterusebot.session` (the bot's login). Keep both private.
+
+## Scrapers
+
+> [!WARNING]
+> `SCRAPERS=true` makes the bot read websites in ways their owners do not allow. It is off by default. Turning it on
+> is your decision and your risk: a site can block your server, cut off the access, or act under its terms.
+
+With `SCRAPERS=true`, a provider whose key is not set reads these sources instead. A set key always wins.
+
+| Provider | Source without a key | Terms |
+|---|---|---|
+| Google Images (`6 27`) | Bing's image results page (`bing.com/images/async`), so the results are Bing's, not Google's | Bing's `robots.txt` disallows `/images/async?` |
+| Google Site Search (`6 64`) | Bing's web results page (`bing.com/search`), so the results are Bing's, not Google's | Microsoft's terms on automated access apply |
+| Vimeo (`2 56`) | The anonymous token vimeo.com gives its own pages, then Vimeo's search API | Vimeo's [API terms](https://developer.vimeo.com/terms) allow only credentials Vimeo issued to you and forbid reverse engineering |
+| GIPHY (`11 35`) | The first 25 GIFs of the giphy.com search page | GIPHY's terms on automated access apply |
+| KLIPY (`11 44`) | KLIPY's search API with the key klipy.com's own pages use | KLIPY's [integration rules](https://docs.klipy.com/integration-requirements) require written approval for requests from a server |
+
+These pages change without notice. When one does, the provider answers "the site changed, search is broken" and the
+others keep working.
 
 ## License
 

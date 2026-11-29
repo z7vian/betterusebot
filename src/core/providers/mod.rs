@@ -156,6 +156,11 @@ pub trait Site: Sync {
         None
     }
 
+    /// The keyless site that answers instead when [`Site::key`] is not set, such as a scraper of the site's own pages.
+    fn fallback(&self) -> Option<&'static dyn Site> {
+        None
+    }
+
     /// The first step: usually `Next` with the first request; `Done` when no request is needed.
     fn start(&self, ctx: &Ctx<'_>) -> Step;
 
@@ -224,4 +229,18 @@ pub fn script_json(html: &str, marker: &str) -> Option<serde_json::Value> {
     let after = &html[html.find(marker)? + marker.len()..];
     let start = after.find(['{', '['])?;
     serde_json::Deserializer::from_str(&after[start..]).into_iter::<serde_json::Value>().next()?.ok()
+}
+
+/// The text a Next.js page streams in its `self.__next_f.push([1, "…"])` scripts, decoded and joined in order. The
+/// data the page renders sits in it as plain JSON, ready for [`script_json`].
+pub fn flight(html: &str) -> String {
+    const PUSH: &str = "self.__next_f.push(";
+    let mut text = String::new();
+    for (at, _) in html.match_indices(PUSH) {
+        let rest = &html[at + PUSH.len()..];
+        if let Some(Ok((1, chunk))) = serde_json::Deserializer::from_str(rest).into_iter::<(u8, String)>().next() {
+            text.push_str(&chunk);
+        }
+    }
+    text
 }
